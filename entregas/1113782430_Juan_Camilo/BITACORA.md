@@ -1,7 +1,7 @@
 # Bitácora de ingeniería — Proyecto CENTINELA
 
-**Estudiante:** Juan Camilo Echavarría
-**Documento:** 1113782430
+**Estudiante:Juan Camilo Echavarria Tabares**
+**Documento:1113782430**
 **Fecha de entrega:**
 
 > Esta bitácora es requisito para presentarse a la sustentación. No es un
@@ -12,6 +12,41 @@
 > Eso no resta un punto.
 
 ---
+**Tarea 0.1**
+¿Cuántos avisos dio make ? :0, Compilo sin errores
+¿Qué tuvo que instalar?: No fue necesario realizar una instalación de paquetes 
+****
+
+![Make Inicial](img/1-make-inicial.png)
+
+**Tarea 0.2**
+Baterías que fallan hoy: 4
+de 7. ¿Cuáles? :
+La batería [1] : 
+- 4 fallo(s) MAL invariante estructural
+La Batería [2] :  
+- MAL checksum invalido -> salio con 0, esperaba 5
+- MAL archivo truncado -> salio con 0, esperaba 6
+La Batería [5] : 
+-  MAL la suma da 0 en las 10 corridas: el modulo 5 no esta lanzando nada (lo mas probable: el  modulo 1 todavia no lee n_sensores)
+La Batería [6]
+-  MAL quedaron 10 segmento(s) y 0 arreglo(s) de semaforos sin liberar
+limpielos con: ipcs -m | awk '$1=="0x00000000"{print $2}' | xargs -r -n1 ipcrm -m
+ 
+Como tal no se cuenta pero 
+La Bateria [7] : Advertencia de paquetes requeridos
+
+![Make Inicial]( img/2-make-pruebas1.png)
+
+****
+****
+se procede con la instalación de shellcheck a petición del sistema, esta instalación se hace posterior a la compilación a causa de que en esta no se detectaron errores, pero se tiene en cuenta la alerta del modulo [7] guiones de shellcheck
+
+`sudo apt install build-essential valgrind gdb shellcheck`
+
+![Prueba con correcion ](img/2-make-pruebas2.png)
+
+
 
 ## 1. Decisiones de diseño
 
