@@ -1,0 +1,39 @@
+# Respaldo local en Windows (no subir a GitHub)
+/_respaldo_local/
+
+# Compilados, objetos y binarios temporales de pruebas
+centinela/centinela
+centinela/pruebas/prueba_invariante
+*.o
+*.out
+centinela/prueba_*
+vgcore.*
+core
+core.*
+
+# Semillas y salidas activas DENTRO de centinela/ (cada integrante usa la suya localmente)
+centinela/*.dat
+centinela/MI_SEMILLA.txt
+centinela/traza.txt
+centinela/PRUEBAS.txt
+centinela/*.pid
+centinela/*.log
+centinela/*.log.*
+centinela/datos/
+
+# Conservar siempre las semillas oficiales en /semillas y los entregables en /entregas
+!semillas/**/*.dat
+!semillas/**/MI_SEMILLA.txt
+!entregas/**/traza.txt
+!entregas/**/PRUEBAS.txt
+!entregas/**/BITACORA.md
+
+# Basura de sistema operativo y editores
+__MACOSX/
+._*
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.vscode/
+.idea/

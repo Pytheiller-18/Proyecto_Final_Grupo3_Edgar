@@ -1,0 +1,334 @@
+================================================================================
+  GUIA INDIVIDUAL DE TRABAJO - PROYECTO CENTINELA (GRUPO 3)
+  Integrante : Heiller Stiven Tamayo
+  Cedula     : 1113781750
+  Rama Git   : rama-heiller
+  Etapas     : Etapa 0 (local), Etapa 3 (M3 Memoria), Etapa 4 (Cola enlazada),
+               Etapa 5 (M2 Planificador de CPU), Etapa 9
+================================================================================
+
+1. RESUMEN DE TU ROL EN EL EQUIPO
+--------------------------------------------------------------------------------
+Eres responsable del corazon algoritmico de simulacion (25 de los 50 puntos
+automaticos del proyecto):
+
+  - PARTE A (Etapa 3): Programar "centinela/src/memoria.c" con las 3 politicas
+    de reemplazo de paginas (FIFO, LRU, Optimo) y la deteccion de la anomalia
+    de Belady.
+  - PARTE B (Etapas 4 y 5): Programar "centinela/src/planificador.c" empezando
+    por la cola de listos enlazada y "reiniciar_tareas()" (Etapa 4), y luego los
+    3 algoritmos de CPU: SJF, Round Robin y Prioridades con envejecimiento
+    (Etapa 5). Al tener tu mismo las Etapas 4 y 5 en el mismo archivo, no tienes
+    ningun choque de compatibilidad con tus companeros.
+
+VENTAJA CLAVE - PUEDES EMPEZAR DESDE EL DIA 1 SIN ESPERAR A NADIE:
+  No necesitas esperar a que Juan Camilo termine "semilla.c" para arrancar:
+  - La Etapa 4 ("cola_encolar", "cola_desencolar") tiene su propia prueba
+    automatica ("make pruebas" -> "./pruebas/prueba_invariante") que funciona ya!
+  - La Etapa 3 ("memoria.c") se puede probar desde el primer momento con la
+    cadena oficial del libro (7 0 1 2...) y tus primeros 8 accesos a mano.
+  Cuando Juan Camilo suba la Etapa 1 a "main", solo haces "git pull origin main"
+  y pruebas todo con tu "centinela.dat" real.
+
+ARCHIVOS DE CODIGO QUE SOLO TU MODIFICAS:
+  - centinela/src/memoria.c
+  - centinela/src/planificador.c
+  - entregas/1113781750_Heiller_Stiven/BITACORA.md  (tu bitacora personal)
+
+ARCHIVOS QUE NUNCA DEBES MODIFICAR:
+  - centinela/include/centinela.h   (prohibido por el profesor: anula la nota)
+  - centinela/src/traza.c           (ya viene completo, prohibido tocarlo)
+  - centinela/Makefile              (no hace falta tocarlo)
+  - Los archivos .c y .sh asignados a Juan Camilo y Ana Catalina.
+
+
+2. TUS DATOS PERSONALES DE SEMILLA (C.C. 1113781750)
+--------------------------------------------------------------------------------
+Tu semilla esta guardada en "semillas/semilla_1113781750/". Estos son tus
+numeros reales (tomados de tu MI_SEMILLA.txt) para tus calculos en papel y para
+tu Bitacora. RECUERDA: jamas escribas estos numeros fijos dentro del codigo C;
+todo entra por los parametros de las funciones y por "Semilla *s".
+
+  - Documento: 1113781750 | Mutacion: 1 | Tamano archivo: 145 bytes
+  - Tareas de CPU (7 tareas):
+      T1: llegada=0,  rafaga=8,  prioridad=2, afinidad=0x1
+      T2: llegada=2,  rafaga=14, prioridad=2, afinidad=0x1
+      T3: llegada=6,  rafaga=3,  prioridad=4, afinidad=0x3
+      T4: llegada=10, rafaga=13, prioridad=2, afinidad=0x3
+      T5: llegada=13, rafaga=12, prioridad=5, afinidad=0x3
+      T6: llegada=16, rafaga=9,  prioridad=1, afinidad=0x2
+      T7: llegada=17, rafaga=12, prioridad=5, afinidad=0x3
+  - Quantum Round Robin: 2  (quantum corto con 7 tareas: exige cola O(1) limpia!)
+  - Memoria: 5 marcos disponibles | 25 accesos:
+      2 1 5 2 7 2 1 2 6 2 2 6 1 4 4 0 3 1 0 0 6 5 7 7 7
+  - Disco: cilindros 0 .. 201 | cabezal inicial: 157 | 10 peticiones:
+      126 130 43 14 55 8 79 49 119 159
+  - Telemetria y operacion:
+      4 sensores x 813 lecturas = 3252 lecturas esperadas | buffer = 4
+      Cuota de disco = 2752 KB | Periodo cron = cada 9 minutos
+      (Nota util para tu Bitacora: 9 NO divide a 60; */9 dispara en 0,9,18,27,
+      36,45,54 y luego salta a 00 con un hueco de 6 minutos).
+
+
+3. QUE ARCHIVOS DEBES LEER PRIMERO (EN ESTE ORDEN)
+--------------------------------------------------------------------------------
+  1) README.md (en la raiz del repositorio).
+  2) centinela/00_EMPIECE_AQUI.txt (arranque general).
+  3) centinela/CENTINELA_Guia_Desarrollo.pdf -> Lee las paginas 8 a 13
+     (Etapa 3: tareas 3.1 a 3.5; Etapa 4: tareas 4.1 y 4.2; Etapa 5: tareas
+     5.1 a 5.5).
+  4) centinela/CENTINELA_Especificacion.pdf -> Consulta con cuidado:
+     - Pagina 3 (Restricciones 2, 3 y 8: listas con punteros, cola sin copias y
+       salida exclusiva por traza_emitir).
+     - Pagina 7 (Modulo 2: reglas exactas y desempates de SJF, RR y Prioridades).
+     - Pagina 8 (Modulo 3: reglas de llenado y desempates de FIFO, LRU y Optimo).
+  5) centinela/include/centinela.h, centinela/src/principal.c y
+     centinela/pruebas/prueba_invariante.c (solo lectura).
+
+
+4. PREPARACION INICIAL EN TU LINUX (ETAPA 0: TAREAS 0.1 A 0.3)
+--------------------------------------------------------------------------------
+Abre la terminal en tu Linux y ejecuta:
+
+  # Paso 1: Instalar herramientas obligatorias
+  sudo apt update
+  sudo apt install -y build-essential valgrind gdb shellcheck git
+
+  # Paso 2: Clonar el repositorio y entrar
+  git clone https://github.com/Pytheiller-18/Proyecto_Final_Grupo3_Edgar.git
+  cd Proyecto_Final_Grupo3_Edgar
+
+  # Paso 3: Crear y activar tu rama de trabajo
+  git checkout -b rama-heiller
+
+  # Paso 4: Copiar TU semilla a centinela/ (Git la ignora ahi dentro para no
+  # chocar con las semillas de Juan Camilo ni Ana Catalina)
+  cp semillas/semilla_1113781750/* centinela/
+
+  # Paso 5: Compilar y ver linea base
+  cd centinela
+  make
+  ./centinela centinela.dat
+  make pruebas
+
+Registra la linea base y tus 6 datos de semilla en tu archivo personal:
+"entregas/1113781750_Heiller_Stiven/BITACORA.md".
+
+
+5. QUE DEBES PROGRAMAR PASO A PASO
+--------------------------------------------------------------------------------
+
+================================================================================
+FASE A: ETAPA 3 - GESTION DE MEMORIA (centinela/src/memoria.c)
+================================================================================
+
+TAREA 3.1 - FIFO a mano (primeros 8 accesos):
+  Simula en papel los primeros 8 valores de tu cadena (2 1 5 2 7 2 1 2) con tus
+  5 marcos. Anota cuantos fallos te dio en tu BITACORA.md.
+
+TAREAS 3.2, 3.3 y 3.4 (TODO-5a en src/memoria.c) - mem_reemplazo():
+  Firma: int mem_reemplazo(const uint8_t *ref, int n, int marcos, Politica p)
+  Reglas exactas del profesor (Especificacion pagina 8):
+    - Si marcos <= 0 o n <= 0, devuelve 0.
+    - Usa arreglos pequenos para los marcos (tamano CNT_MAX_MARCOS o soporte
+      hasta marcos+1 para Belady, ej. tamano 16: "int marco[16]" inicializado en
+      -1 para indicar vacio, y "int instante[16]" para guardar el tiempo).
+    - ACIERTO: Si "ref[i]" ya esta en algun "marco[k]":
+        * En POL_FIFO: NO actualizas "instante[k]" (un acierto no renueva nada).
+        * En POL_LRU:  SI actualizas "instante[k] = i" (se acaba de usar!).
+        * (Guarda esas 2 lineas: van a la Seccion 3 de BITACORA.md y son pregunta
+          fija en la sustentacion).
+    - FALLO DE PAGINA (suma 1 a fallos):
+        * LLENADO: Si hay marcos vacios, usa SIEMPRE el primero libre por indice
+          creciente (0, luego 1, luego 2...), guarda "marco[libre] = ref[i]" y
+          "instante[libre] = i".
+        * REEMPLAZO (cuando todos los marcos estan llenos):
+          - En POL_FIFO y POL_LRU: expulsa el marco con MENOR "instante[k]".
+          - En POL_OPTIMO: para cada marco k (de 0 a marcos-1), busca en
+            "ref[i+1 .. n-1]" su proxima aparicion. Expulsa la pagina cuyo
+            proximo uso sea mas lejano. DESEMPATE OBLIGATORIO: si varias paginas
+            no vuelven a aparecer nunca ("infinito"), expulsa la que este en el
+            marco de MENOR indice k.
+          Guarda la nueva pagina en el marco victima y pon "instante[victima] = i".
+
+  COMPROBACION OBLIGATORIA CON EL CASO DEL LIBRO (haz un main temporal en /tmp):
+    Cadena (20): 7 0 1 2 0 3 0 4 2 3 0 3 2 1 2 0 1 7 0 1   con 3 marcos:
+    Debe dar exacto -> FIFO: 15 fallos | LRU: 12 fallos | OPTIMO: 9 fallos.
+
+TAREA 3.5 (TODO-5b en src/memoria.c) - mem_belady():
+  Corre FIFO con "marcos" y con "marcos + 1":
+    int fm  = mem_reemplazo(ref, n, marcos, POL_FIFO);
+    int fm1 = mem_reemplazo(ref, n, marcos + 1, POL_FIFO);
+    if (fallos_m)  *fallos_m  = fm;
+    if (fallos_m1) *fallos_m1 = fm1;
+    return (fm1 > fm) ? 1 : 0;
+  OJO: Tu arreglo interno en "mem_reemplazo" debe soportar al menos
+  "CNT_MAX_MARCOS + 1" (por ejemplo tamano 16) para que "marcos + 1" nunca
+  desborde memoria! Y si tu semilla da "No", deja "No" (es la respuesta correcta).
+
+================================================================================
+FASE B: ETAPA 4 - LA COLA DE LISTOS (centinela/src/planificador.c)
+================================================================================
+NO pases a la Etapa 5 sin tener las 5 pruebas de "prueba_invariante" en OK!
+
+TAREA 4.1 (TODO-3a y TODO-3b en src/planificador.c):
+  - PROHIBIDO usar malloc o arreglos para copiar tareas: debes enlazar los
+    MISMOS nodos "Tarea" usando su puntero "t->sig_cola".
+  - Costo O(1) manteniendo "*ultimo" al dia (pregunta fija de sustentacion):
+
+    cola_encolar(Tarea **cabeza, Tarea **ultimo, Tarea *t):
+      if (!t) return;
+      t->sig_cola = NULL;
+      if (*cabeza == NULL) {
+          *cabeza = t;
+          *ultimo = t;
+      } else {
+          (*ultimo)->sig_cola = t;
+          *ultimo = t;
+      }
+
+    cola_desencolar(Tarea **cabeza, Tarea **ultimo):
+      if (*cabeza == NULL) return NULL;
+      Tarea *primero = *cabeza;
+      *cabeza = primero->sig_cola;
+      if (*cabeza == NULL) {
+          *ultimo = NULL;
+      }
+      primero->sig_cola = NULL;
+      return primero;
+
+  Comprueba corriendo en "centinela/":
+    make pruebas
+    ./pruebas/prueba_invariante    # DEBE IMPRIMIR: 5 OK y 0 fallo(s)
+
+TAREA 4.2 (TODO-3c en src/planificador.c) - reiniciar_tareas():
+  Recorre "s->tabla" por "sig_tabla" (si "!s" retorna):
+    for (Tarea *t = s->tabla; t != NULL; t = t->sig_tabla) {
+        t->restante = (int)t->rafaga;
+        t->espera   = 0;
+        t->fin      = -1;
+        t->sig_cola = NULL;
+        /* NUNCA toques t->sig_tabla */
+    }
+
+================================================================================
+FASE C: ETAPA 5 - PLANIFICADOR DE CPU (centinela/src/planificador.c)
+================================================================================
+(Cuando Juan Camilo haya subido Etapa 1 a "main", haz "git pull origin main"
+para probar todo con "./centinela centinela.dat --solo-cpu").
+
+TAREA 5.1 y 5.2 (TODO-4a) - plan_sjf(Semilla *s) [No preventivo]:
+  1. Haz primero en papel el diagrama de Gantt de tus 7 tareas (Tarea 5.1).
+  2. Reglas exactas:
+     - Lleva el reloj "int t = 0" y cuantas tareas han terminado ("terminadas = 0").
+     - En cada decision, busca en "s->tabla" las tareas con "fin == -1" y
+       "llegada <= t". Escoge la de MENOR "rafaga"; si empatan, MENOR "id".
+     - HUECO DE CPU OCIOSA (CRITICO! Aunque en tu semilla T1 llega en t=0, en las
+       semillas de Juan Camilo y Ana Catalina T1 llega en t=2!): si en el
+       instante "t" no ha llegado ninguna tarea sin terminar, salta "t" a la
+       menor "llegada" entre las tareas con "fin == -1".
+     - Como NO es preventivo, corre toda su rafaga de una vez:
+         espera = t - llegada;  t += rafaga;  tarea->restante = 0;  tarea->fin = t;
+         retorno = fin - llegada;
+     - Ve armando la cadena de orden separada por comas: ej. "T1,T3,T2,..." (sin
+       coma final ni espacios).
+     - Emite las 3 claves exactas con traza.h:
+         traza_emitir("SJF", "orden", cadena_orden);
+         traza_emitir_real("SJF", "espera_prom", suma_espera / (double)s->n_tareas);
+         traza_emitir_real("SJF", "retorno_prom", suma_retorno / (double)s->n_tareas);
+
+TAREA 5.3 y 5.4 (TODO-4b) - plan_round_robin(Semilla *s):
+  1. Simula en papel los primeros 20 instantes con tu quantum = 2 (Tarea 5.3).
+  2. Reglas exactas (Especificacion pagina 7 y Guia pagina 12):
+     - Usa tu cola enlazada ("Tarea *cab = NULL, *ult = NULL;") y lleva control
+       de cuales tareas ya entraron a la cola alguna vez (por ejemplo un arreglo
+       de banderas o buscando por indice/id).
+     - Si la cola esta vacia y faltan tareas por terminar, avanza el reloj "t" a
+       la menor "llegada" pendiente si "t" es menor, y encola las tareas que
+       llegan en "t" ordenadas por "id" menor.
+     - Desencola la primera tarea -> suma "cambios_ctx++" (cuenta cada vez que
+       se le entrega la CPU a una tarea!).
+     - Corre "rodaja = min((int)s->quantum, actual->restante)", avanza
+       "t += rodaja" y resta "actual->restante -= rodaja".
+     - ORDEN OBLIGATORIO AL TERMINAR LA RODAJA EN EL NUEVO INSTANTE "t":
+         1ro) Encola TODAS las tareas nuevas con "llegada <= t" que aun no hayan
+              entrado (ordenadas por llegada ascendente, y si empatan en el mismo
+              instante de llegada, por "id" menor).
+         2do) SOLO DESPUES: si "actual->restante > 0", re-encola a "actual" al
+              final; si "actual->restante == 0", marca "actual->fin = t" y suma
+              1 a terminadas.
+     - Para cada tarea al final: "espera = t_fin - llegada - rafaga".
+     - Emite:
+         traza_emitir_num("RR", "cambios_ctx", cambios_ctx);
+         traza_emitir_real("RR", "espera_prom", suma_espera / (double)s->n_tareas);
+     - Comprueba que la Bateria [4] (determinismo) de "make pruebas" da OK!
+
+TAREA 5.5 (TODO-4c) - plan_prioridades(Semilla *s) [Preventivo + Envejecimiento]:
+  Reglas exactas (Especificacion pagina 7 y Guia pagina 13):
+    - Prioridad 1 = la MAS alta. Granularidad: se decide en cada unidad entera
+      de tiempo "t" (avanza de 1 en 1, o salta a la siguiente llegada si no hay
+      ninguna tarea activa ni en cola).
+    - Las tareas que llegan en "t" entran a la cola de listos (sin CPU todavia,
+      "espera = 0").
+    - PRIORIDAD EFECTIVA (se calcula cada vez, JAMAS modifiques "t->prioridad"):
+        int prio_ef = (int)t->prioridad - (t->espera / CNT_ENVEJECIMIENTO);
+        if (prio_ef < 1) prio_ef = 1;
+    - Eleccion en el instante "t":
+        * Busca en la cola de listos la aspirante con mejor (menor numero)
+          "prio_ef"; si empatan, la de MENOR "id".
+        * Si no hay tarea corriendo en CPU: saca a la mejor aspirante de la cola,
+          ponla en CPU y suma "cambios_ctx++".
+        * Si SI hay una tarea corriendo en CPU: compara la "prio_ef" de la mejor
+          aspirante en cola contra la "prio_ef" de la tarea en CPU. Expropia
+          UNICAMENTE si "prio_ef_aspirante < prio_ef_actual" (ESTRICTAMENTE
+          mejor). Si expropia: mete la tarea actual de nuevo en la cola de listos,
+          saca a la aspirante ganadora para darle la CPU y suma "cambios_ctx++".
+    - Ejecuta 1 unidad de tiempo ("t++"):
+        * La tarea en CPU hace "actual->restante--".
+        * TODAS las tareas que estan esperando en la cola de listos (llegadas,
+          sin terminar y SIN la CPU durante esa unidad) hacen "x->espera++".
+        * Si "actual->restante == 0", marca "actual->fin = t", "actual = NULL"
+          y suma 1 a terminadas.
+    - Al terminar todas las tareas, "espera_max" es el maximo "t->espera" (que
+      coincide con "fin - llegada - rafaga" de cada tarea) y "espera_prom" es el
+      promedio de espera de las "n_tareas".
+    - Emite las 3 claves:
+        traza_emitir_num("PRIO", "cambios_ctx", cambios_ctx);
+        traza_emitir_real("PRIO", "espera_prom", suma_espera / (double)s->n_tareas);
+        traza_emitir_num("PRIO", "espera_max", espera_max);
+    - Haz el experimento de la Guia (cambiar temporalmente CNT_ENVEJECIMIENTO a
+      1000000 para anotar la diferencia en tu BITACORA.md, y REGRESARLO A 5
+      inmediatamente — recuerda nunca dejar modificado centinela.h!).
+
+
+6. COMO SUBIR TU AVANCE A GITHUB SIN AFECTAR A LOS DEMAS
+--------------------------------------------------------------------------------
+Desde la raiz "Proyecto_Final_Grupo3_Edgar/":
+
+  # 1. Traer avances de main (por ejemplo cuando Juan Camilo suba Etapa 1)
+  git pull origin main
+
+  # 2. Verificar en git status que SOLO cambiaron tus archivos
+  git status
+
+  # 3. Agregar UNICAMENTE tus archivos asignados y tu bitacora personal
+  git add centinela/src/memoria.c centinela/src/planificador.c
+  git add entregas/1113781750_Heiller_Stiven/BITACORA.md
+
+  # 4. Hacer commit y subir tu rama
+  git commit -m "feat(m2-m3): implementar gestion de memoria, cola O(1) y planificador CPU"
+  git push -u origin rama-heiller
+
+Abre un Pull Request de "rama-heiller" hacia "main" (ver instrucciones en
+"INTEGRACION_Y_APLICACION_FINAL.txt").
+
+
+7. TU ENTREGABLE FINAL (ETAPA 9)
+--------------------------------------------------------------------------------
+  1) En codigo comun: "src/memoria.c" y "src/planificador.c" compilando con 0
+     avisos, pasando Baterias [1], [3] y [4] de "make pruebas" y "make fugas".
+  2) Al integrar todo el grupo en "main", seguir "INTEGRACION_Y_APLICACION_FINAL.txt"
+     para completar las 6 secciones de "entregas/1113781750_Heiller_Stiven/BITACORA.md",
+     guardar tu "traza.txt" y "PRUEBAS.txt" con tu semilla (1113781750), y
+     repasar tambien los modulos de Juan Camilo y Ana Catalina para la defensa.
+================================================================================

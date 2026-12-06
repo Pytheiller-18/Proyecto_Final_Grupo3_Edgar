@@ -1,0 +1,207 @@
+================================================================================
+  ARQUITECTURA GLOBAL, INTEGRACION Y PREPARACION DE LA ENTREGA FINAL
+  Proyecto CENTINELA - Grupo 3 (INTEP Roldanillo)
+================================================================================
+
+1. COMO ENCAJA EL TRABAJO DE CADA INTEGRANTE EN EL SISTEMA COMPLETO
+--------------------------------------------------------------------------------
+El proyecto CENTINELA funciona como una tuberia unica donde los datos entran por
+un archivo binario ("centinela.dat") y todos los resultados salen por "traza.c"
+hacia la pantalla y hacia "traza.txt".
+
+Asi se conectan exactamente las 3 partes del equipo sin estorbarse:
+
+  [centinela.dat]  (Binario individual de cada estudiante)
+         |
+         v
+  +--------------------------------------------------------------------------+
+  | 1. JUAN CAMILO ECHAVARRIA (1113782430) -> Etapa 1 y Etapa 2              |
+  | - src/semilla.c (M1): Abre centinela.dat, verifica magic/version/FNV-1a  |
+  |   y llena en memoria "struct Semilla" + la lista enlazada "s.tabla".     |
+  | - src/disco.c (M4): Usa "s.peticiones", "s.cabeza" y "s.cilindros" para  |
+  |   calcular el movimiento total en FCFS, SSTF y SCAN.                     |
+  +--------------------------------------------------------------------------+
+         |  Entrega "struct Semilla" y "s.tabla" ya validados en memoria
+         v
+  +--------------------------------------------------------------------------+
+  | 2. HEILLER STIVEN TAMAYO (1113781750) -> Etapa 3, Etapa 4 y Etapa 5      |
+  | - src/memoria.c (M3): Usa "s.referencias" y "s.marcos" para calcular los |
+  |   fallos de pagina en FIFO, LRU, Optimo y detectar anomalia de Belady.   |
+  | - src/planificador.c (M2): Construye la cola O(1) por "sig_cola" sin     |
+  |   copiar nodos, limpia "s.tabla" entre corridas con "reiniciar_tareas()" |
+  |   y ejecuta SJF, Round Robin y Prioridades preventivas con envejecimiento|
+  +--------------------------------------------------------------------------+
+         |  Comparte el mismo ejecutable orquestado por principal.c
+         v
+  +--------------------------------------------------------------------------+
+  | 3. ANA CATALINA SALAZAR ROMERO (1026158102) -> Etapa 6, Etapa 7 y Etapa 8|
+  | - src/telemetria.c (M5): Usa "s.n_sensores", "s.capacidad" y "s.lecturas"|
+  |   para lanzar procesos reales con fork(), shmget() y semop() sin carrera |
+  |   y sin dejar basura en ipcs.                                            |
+  | - src/principal.c (Etapa 7): Atiende SIGHUP, SIGUSR1 y SIGTERM con       |
+  |   sigaction en modo "--residente".                                       |
+  | - scripts/*.sh (M6): Arranca/para/rota el servicio (centinela.sh),       |
+  |   vigila y poda el espacio leyendo el byte 28 del binario (cuota.sh) e   |
+  |   instala la tarea periodica leyendo el byte 36 (instalar_cron.sh).      |
+  +--------------------------------------------------------------------------+
+         |
+         v
+  [src/traza.c -> traza.txt]  +  [Demostracion en vivo con scripts/*.sh]
+
+
+2. POR QUE NO HAY CONFLICTOS AL INTEGRAR EN GITHUB
+--------------------------------------------------------------------------------
+  1) Separacion estricta por archivos: Ningun archivo ".c" ni ".sh" se repite
+     entre Juan Camilo, Heiller y Ana Catalina. Al unir ("merge") las tres ramas
+     en "main", Git une todo automaticamente sin pisar una sola linea ajena.
+  2) Codigo 100% dinamico: Como nadie escribe valores fijos de su semilla en el
+     codigo, el MISMO programa compilado desde "main" da respuestas exactas al
+     correrlo con la semilla de Juan Camilo (1113782430), de Heiller (1113781750),
+     de Ana Catalina (1026158102) o con la semilla nueva que genere el profesor
+     el dia de la sustentacion.
+  3) Semillas locales aisladas: ".gitignore" evita que "centinela/centinela.dat"
+     y "centinela/traza.txt" se suban por accidente y sobrescriban los de otro.
+
+
+3. ORDEN RECOMENDADO DE INTEGRACION EN LA RAMA "main"
+--------------------------------------------------------------------------------
+  PASO 1 (Primer Merge - Desbloqueo):
+    Juan Camilo sube primero la Etapa 1 ("semilla.c") en "rama-juan" y se une a
+    "main". En ese momento Heiller y Ana Catalina ejecutan:
+      git pull origin main
+    Asi los 3 ya leen sus propios "centinela.dat" reales.
+
+  PASO 2 (Segundos Merges - Modulos completos):
+    - Juan Camilo sube Etapa 2 ("disco.c") y se une a "main".
+    - Heiller sube Etapas 3, 4 y 5 ("memoria.c" y "planificador.c") en
+      "rama-heiller" y se une a "main".
+    - Ana Catalina sube Etapas 6, 7 y 8 ("telemetria.c", "principal.c" y
+      "scripts/*.sh") en "rama-catalina" y se une a "main".
+
+  COMO HACER LA UNION A "main" DE FORMA SEGURA:
+    Lo mas limpio es crear un Pull Request en la pagina web de GitHub desde cada
+    rama ("rama-juan", "rama-heiller", "rama-catalina") hacia "main" y darle al
+    boton "Merge pull request". Luego cada integrante actualiza su Linux con:
+      git checkout main
+      git pull origin main
+
+
+4. VALIDACION INTEGRAL CUANDO LAS 3 PARTES YA ESTAN EN "main" (ETAPA 9)
+--------------------------------------------------------------------------------
+Una vez integradas las 3 ramas en "main", CADA UNO de los 3 integrantes debe
+ejecutar esta verificacion completa en su propia maquina Linux con SU semilla:
+
+  cd ~/Proyecto_Final_Grupo3_Edgar
+  git checkout main
+  git pull origin main
+
+  # Copiar TU propia semilla a centinela/
+  # - Juan Camilo usa:  semillas/semilla_1113782430/*
+  # - Heiller usa:      semillas/semilla_1113781750/*
+  # - Ana Catalina usa: semillas/semilla_1026158102/*
+  cp semillas/semilla_<TU_CEDULA>/* centinela/
+
+  cd centinela
+  make limpiar
+  make                           # DEBE compilar con 0 errores y 0 warnings
+  ./centinela centinela.dat      # Genera tu traza.txt completa
+  make pruebas                   # LAS 7 BATERIAS DEBEN SALIR EN VERDE (OK)!
+  make fugas                     # valgrind: 0 errors, sin bloques perdidos
+  make carrera                   # 10 sumas identicas y exactas
+  make ipc-limpio                # memoria compartida: 0 | semaforos: 0
+
+  # Probar tambien la operacion del servicio en vivo (Modulo 6):
+  ./scripts/centinela.sh arrancar
+  ./scripts/centinela.sh estado
+  ./scripts/centinela.sh recargar
+  ./scripts/centinela.sh volcar
+  ./scripts/centinela.sh rotar
+  ./scripts/centinela.sh parar
+  make ipc-limpio                # debe seguir en 0 y 0
+
+
+5. COMO COMPLETAR CADA BITACORA INDIVIDUAL Y EVIDENCIAS (SIN BLOQUEARSE)
+--------------------------------------------------------------------------------
+Cada integrante tiene su propia plantilla lista en:
+  - entregas/1113782430_Juan_Camilo/BITACORA.md
+  - entregas/1113781750_Heiller_Stiven/BITACORA.md
+  - entregas/1026158102_Ana_Catalina/BITACORA.md
+
+TRUCO IMPORTANTE PARA JUAN CAMILO Y HEILLER (Seccion 5.1 de BITACORA.md):
+  La Seccion 5.1 de BITACORA.md pide pegar "las 10 sumas ANTES de arreglar" la
+  carrera con TU propia semilla. Si cuando vas a llenar esa seccion Ana Catalina
+  ya arreglo "telemetria.c" en "main", sacalas en 30 segundos asi:
+    1. Trae temporalmente el telemetria.c original del primer commit:
+       git checkout $(git rev-list --max-parents=0 HEAD) -- centinela/src/telemetria.c
+    2. Compila y corre las 10 sumas rotas con tu semilla:
+       cd centinela && make && make carrera
+    3. Copia esas 10 sumas rotas a la Seccion 5.1 de tu BITACORA.md.
+    4. Restaura de inmediato el telemetria.c arreglado de main:
+       cd .. && git checkout main -- centinela/src/telemetria.c
+       cd centinela && make && make carrera
+    5. Copia las 10 sumas buenas a la Seccion 5.4 de tu BITACORA.md.
+
+GENERAR TUS ARCHIVOS INDIVIDUALES DE ENTREGA (Tarea 9.2):
+  Con "main" completo y TU propia semilla puesta en "centinela/", ejecuta dentro
+  de "centinela/":
+
+    ./centinela centinela.dat
+    { date; echo; make pruebas; echo; make fugas; } > PRUEBAS.txt 2>&1
+
+  Y guarda copia de respaldo en tu carpeta personal de "entregas/":
+    cp traza.txt PRUEBAS.txt ../entregas/<TU_CEDULA>_<Tu_Nombre>/
+
+  Luego sube tu carpeta personal de "entregas/" a GitHub:
+    cd ..
+    git add entregas/<TU_CEDULA>_<Tu_Nombre>/
+    git commit -m "docs: evidencias finales y bitacora <Tu_Nombre>"
+    git push origin main
+
+
+6. ENSAYO EN MAQUINA LIMPIA Y PREPARACION PARA LA SUSTENTACION (50 PUNTOS!)
+--------------------------------------------------------------------------------
+La sustentacion es INDIVIDUAL (20 minutos por estudiante) y vale la MITAD de la
+nota total (50 de 100 puntos). Tiene 3 pruebas reales:
+
+  A) DEMOSTRACION EN MAQUINA LIMPIA (15 pts - Tarea 9.3):
+     Para alistar la carpeta exacta que pide la Especificacion (Seccion 7.1) en
+     una maquina limpia o usuario limpio:
+       1. Clona el repositorio en una carpeta nueva (ej. "/tmp/ensayo_defensa").
+       2. Copia adentro de "centinela/" tus archivos personales desde tu carpeta
+          "entregas/<TU_CEDULA>_<Tu_Nombre>/" (tu BITACORA.md llena, traza.txt y
+          PRUEBAS.txt) y tu "semillas/semilla_<TU_CEDULA>/centinela.dat".
+       3. Entra a "centinela/" y verifica que corre de primera sin errores:
+          make limpiar && make && make pruebas && ./centinela centinela.dat
+
+  B) SIMULACRO DE MUTACION DE SEMILLA EN VIVO (15 pts):
+     Antes del dia de la defensa, haz esta prueba en tu maquina: reemplaza tu
+     "centinela.dat" por el de tus otros dos companeros (desde "../semillas/") y
+     corre "./centinela centinela.dat" y "make pruebas". Si las 7 baterias pasan
+     con las 3 semillas del grupo, tu entrega resistira la mutacion del docente!
+
+  C) ESTUDIO CRUZADO PARA LAS PREGUNTAS AL AZAR (20 pts):
+     El profesor abrira funciones al azar de CUALQUIER archivo, no solo del que
+     tu programaste. Antes de sustentar, hagan una videollamada de 45 minutos
+     donde los 3 repasen y sepan responder sin apuntes estas 10 preguntas reales
+     del banco del profesor (Especificacion Seccion 9.1):
+       1. M1: Cuanto ocupa "struct Tarea" / "struct Prueba", por que no son 8
+              bytes (padding/alineacion) y que pasa si lees con un solo fread?
+       2. M1: Por que se valida el checksum FNV-1a ANTES de armar la tabla con
+              malloc y no despues?
+       3. M2: Donde en tu codigo las llegadas entran antes que el expropiado en
+              Round Robin? Si se invierte, que numero cambia (espera_prom) y
+              cual no (cambios_ctx)?
+       4. M2: Que costo tiene tu "cola_encolar" (O(1) gracias al puntero ultimo)
+              y que pasaria con 10.000 tareas si fuera O(n)?
+       5. M3: Cuales son las 2 lineas que diferencian tu FIFO de tu LRU y en que
+              acceso de TU cadena empiezan a dar distinto?
+       6. M4: En que se diferencia tu SCAN de C-SCAN y cual conviene en un
+              servidor con muchas peticiones concurrentes?
+       7. M5: Dibuja el entrelazado de los 2 sensores que perdia una lectura y
+              explica por que el conteo cuadraba y la suma no.
+       8. M5: Que pasa si el proceso muere antes de terminar y por que hay que
+              usar shmctl(IPC_RMID) / semctl(IPC_RMID)?
+       9. M6: Por que un simple "mv centinela.log centinela.log.1" no corta el
+              log de un proceso vivo (inodo abierto)?
+      10. M6: Que significa realmente "*/7" o "*/9" en los minutos de crontab?
+================================================================================

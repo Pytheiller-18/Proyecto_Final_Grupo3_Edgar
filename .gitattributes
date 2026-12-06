@@ -1,0 +1,14 @@
+# Forzar finales de linea Unix (LF) para evitar errores en Linux (/bin/bash^M y shellcheck)
+* text=auto eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.sh text eol=lf
+Makefile text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+
+# Archivos binarios intactos
+*.dat binary
+*.pdf binary
+*.gz binary
+*.zip binary

@@ -1,0 +1,90 @@
+==============================================================================
+  PROYECTO CENTINELA  -  esqueleto de trabajo
+  Gestion y Administracion de Sistemas Operativos . INTEP Roldanillo
+==============================================================================
+
+  USTED TIENE DOS DOCUMENTOS Y HACEN COSAS DISTINTAS:
+
+    CENTINELA_Guia_Desarrollo.pdf   <-- EMPIECE POR AQUI
+        Lo que usted HACE. Las 45 tareas, en orden, una detras de otra.
+        Abralo en la tarea 0.1 y vaya bajando. Cada tarea cabe en una
+        sesion de trabajo y deja algo que se puede comprobar.
+
+    CENTINELA_Especificacion.pdf
+        El diccionario que CONSULTA. Las tablas de bytes, las reglas
+        exactas de cada algoritmo, los desempates, el formato de la traza
+        y la rubrica. No se lee de corrido: se abre cuando una tarea de
+        la guia le dice "vea la tabla 2".
+
+  Si no sabe por donde empezar: guia, tarea 0.1, pagina 3.
+
+------------------------------------------------------------------------------
+  EL PRIMER DIA (hagalo en clase, no en su casa)
+------------------------------------------------------------------------------
+
+    make                      # debe compilar sin un solo aviso
+    ./centinela centinela.dat # debe correr (y dar numeros malos: faltan los TODO)
+    make pruebas              # su tablero de instrumentos
+
+  Si 'make' no funciona el primer dia, avise ESE DIA. Un problema de
+  herramientas sin resolver se convierte en un proyecto sin entregar.
+
+  Le falta gcc / make / valgrind?
+    sudo apt install build-essential valgrind gdb shellcheck
+
+------------------------------------------------------------------------------
+  QUE HAY AQUI
+------------------------------------------------------------------------------
+
+  include/centinela.h     el contrato. NO SE MODIFICA.
+  src/semilla.c           M1  TODO-1, TODO-2
+  src/planificador.c      M2  TODO-3, TODO-4
+  src/memoria.c           M3  TODO-5
+  src/disco.c             M4  TODO-6
+  src/telemetria.c        M5  YA ESCRITO Y MAL: trae una carrera sembrada
+  src/traza.c             COMPLETO. No lo modifique. Uselo.
+  src/principal.c         el cableado + TODO-8 (senales)
+  scripts/*.sh            M6  TODO-9, TODO-10, TODO-11
+  pruebas/                las mismas pruebas que corre el docente
+  Makefile                no se modifica salvo para agregar fuentes suyos
+  BITACORA.md             la plantilla. Sin bitacora no hay sustentacion.
+  CENTINELA_Guia_Desarrollo.pdf    las 45 tareas: EMPIECE POR AQUI
+  CENTINELA_Especificacion.pdf     la referencia tecnica
+
+------------------------------------------------------------------------------
+  EN QUE ORDEN  (el detalle esta en la guia; esto es solo el mapa)
+------------------------------------------------------------------------------
+
+   ETAPA 0   El entorno .......... 3 tareas .. make compila, en clase
+   ETAPA 1   Leer la semilla ..... 7 tareas .. M1
+   ETAPA 2   El disco ............ 4 tareas .. M4      <- fin del corte 1
+   ETAPA 3   La memoria .......... 5 tareas .. M3
+   ETAPA 4   La cola de listos ... 2 tareas .. estructura
+   ETAPA 5   El planificador ..... 5 tareas .. M2
+   ETAPA 6   La carrera .......... 5 tareas .. M5      <- fin del corte 2
+   ETAPA 7   Las senales ......... 4 tareas .. principal.c
+   ETAPA 8   Shell y cron ........ 5 tareas .. M6
+   ETAPA 9   Cierre y defensa .... 3 tareas .. la mitad de la nota
+
+  No salte etapas: cada una necesita que la anterior este comprobada.
+  Y vaya escribiendo la BITACORA sobre la marcha: el diagnostico de la
+  carrera escrito tres semanas despues no se parece en nada al de verdad.
+
+------------------------------------------------------------------------------
+  COMANDOS UTILES
+------------------------------------------------------------------------------
+
+    make pruebas       las siete baterias
+    make fugas         valgrind
+    make carrera       10 corridas del modulo 5 (las 10 sumas deben ser iguales)
+    make ipc-limpio    objetos IPC huerfanos (debe dar 0 y 0)
+    make limpiar
+
+    od -An -tu2 -j16 -N2 centinela.dat    mirar el quantum a mano
+    gdb --args ./centinela centinela.dat --solo-ipc
+
+  Se le quedaron objetos IPC colgados? Limpielos asi:
+    ipcs -m | awk '$1=="0x00000000"{print $2}' | xargs -r -n1 ipcrm -m
+    ipcs -s | awk '$1=="0x00000000"{print $2}' | xargs -r -n1 ipcrm -s
+
+==============================================================================

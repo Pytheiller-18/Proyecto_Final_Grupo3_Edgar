@@ -1,0 +1,116 @@
+###############################################################################
+#                                                                             #
+#                      P R O Y E C T O   C E N T I N E L A                    #
+#                                                                             #
+#                            EMPIECE POR AQUI                                 #
+#                                                                             #
+###############################################################################
+
+
+  Si solo va a leer diez lineas de todo el proyecto, que sean estas.
+
+
+  -----------------------------------------------------------------------
+   PASO 1   Ponga SU semilla en esta misma carpeta
+  -----------------------------------------------------------------------
+
+     El docente le entrego una carpeta con su numero de documento. Copie
+     los tres archivos de adentro aqui, al lado de este que esta leyendo:
+
+         centinela.dat             <- su semilla
+         MI_SEMILLA.txt            <- sus numeros, en claro
+         centinela_CORRUPTA.dat    <- la usara en la tarea 1.5
+
+     Compruebe que quedaron:        ls centinela.dat MI_SEMILLA.txt
+
+
+  -----------------------------------------------------------------------
+   PASO 2   Compile
+  -----------------------------------------------------------------------
+
+         make
+
+     Tiene que terminar SIN UN SOLO AVISO. Si da avisos o errores, el
+     problema es de su maquina, no del codigo: le falta algo.
+
+         sudo apt install build-essential valgrind gdb shellcheck
+
+
+  -----------------------------------------------------------------------
+   PASO 3   Compruebe que corre
+  -----------------------------------------------------------------------
+
+         ./centinela centinela.dat
+
+     Debe imprimir varias lineas que empiezan por  CNT|
+     Los numeros van a estar MAL (son -1 y ceros). Eso es lo correcto hoy:
+     todos los TODO estan sin hacer. Usted los va a ir llenando.
+
+
+  -----------------------------------------------------------------------
+   PASO 4   Mire cuantas pruebas fallan hoy
+  -----------------------------------------------------------------------
+
+         make pruebas
+
+     Hoy fallan casi todas. Anote cuantas: es su linea base. A lo largo
+     del proyecto esa cuenta tiene que ir bajando.
+
+
+  -----------------------------------------------------------------------
+   PASO 5   ABRA LA GUIA Y SIGALA
+  -----------------------------------------------------------------------
+
+         CENTINELA_Guia_Desarrollo.pdf
+
+     Son 45 tareas numeradas, en orden. Empiece por la TAREA 0.1 y vaya
+     bajando. Cada tarea le dice:
+
+         - que problema resuelve
+         - que hacer, con los comandos
+         - como saber que quedo bien
+         - que anotar en la bitacora
+
+     NO improvise el orden. Cada etapa necesita que la anterior este
+     comprobada, y la guia se lo va avisando.
+
+
+###############################################################################
+#                                                                             #
+#   LOS PASOS 1 A 4 SE HACEN HOY, EN CLASE, CON EL DOCENTE AL LADO.           #
+#                                                                             #
+#   Si 'make' no le funciona, AVISE HOY MISMO. Un problema de herramientas    #
+#   sin resolver se convierte en un proyecto sin entregar: usted tiene 13     #
+#   dias y no sobra ninguno.                                                  #
+#                                                                             #
+###############################################################################
+
+
+  LOS DOS DOCUMENTOS, Y PARA QUE SIRVE CADA UNO
+  ---------------------------------------------
+
+   CENTINELA_Guia_Desarrollo.pdf    LO QUE USTED HACE.
+                                    Las 45 tareas, en orden. Se sigue.
+
+   CENTINELA_Especificacion.pdf     LO QUE USTED CONSULTA.
+                                    Tablas de bytes, reglas de cada
+                                    algoritmo, desempates, rubrica.
+                                    NO se lee de corrido: se abre cuando
+                                    una tarea le dice "vea la tabla 2".
+
+
+  ATAJOS QUE VA A USAR TODOS LOS DIAS
+  -----------------------------------
+
+     make ayuda         recuerda todo esto
+     make pruebas       las siete baterias
+     make fugas         valgrind
+     make carrera       10 corridas del modulo 5
+     make ipc-limpio    objetos IPC huerfanos
+     make limpiar
+
+
+  FECHA DE SUSTENTACION:  miercoles 16 de diciembre.
+  Vale la MITAD de la nota. Sin sustentacion no hay nota.
+
+###############################################################################

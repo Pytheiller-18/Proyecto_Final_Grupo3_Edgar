@@ -1,0 +1,343 @@
+================================================================================
+  GUIA INDIVIDUAL DE TRABAJO - PROYECTO CENTINELA (GRUPO 3)
+  Integrante : Ana Catalina Salazar Romero
+  Cedula     : 1026158102
+  Rama Git   : rama-catalina
+  Etapas     : Etapa 0 (local), Etapa 6 (M5 Carrera IPC), Etapa 7 (Senales),
+               Etapa 8 (M6 Scripts Shell y Cron), Etapa 9
+================================================================================
+
+1. RESUMEN DE TU ROL EN EL EQUIPO
+--------------------------------------------------------------------------------
+Eres responsable de toda la parte real de sistemas operativos Linux (procesos,
+memoria compartida, semaforos, senales UNIX y automatizacion Bash/crontab).
+Al tener juntas las Etapas 6, 7 y 8, tienes control total de como arranca,
+responde a senales y limpia recursos el servicio, sin choques con nadie:
+
+  - PARTE A (Etapa 6): Encontrar y arreglar la condicion de carrera sembrada en
+    "centinela/src/telemetria.c" (moviendo 2 lineas) y asegurar 0 objetos IPC
+    huerfanos en "ipcs".
+  - PARTE B (Etapa 7): Implementar los manejadores de senales con "sigaction" y
+    el bucle "--residente" en "centinela/src/principal.c".
+  - PARTE C (Etapa 8): Implementar los 3 guiones de administracion en Bash:
+    "centinela/scripts/centinela.sh", "cuota.sh" e "instalar_cron.sh", pasando
+    "shellcheck -S warning" sin un solo aviso.
+
+VENTAJA CLAVE - PUEDES EMPEZAR DESDE EL DIA 1 SIN ESPERAR A NADIE:
+  Antes de que Juan Camilo suba "semilla.c", ya puedes avanzar en:
+  1) Diagnosticar el codigo de "src/telemetria.c" (lineas 98 a 112).
+  2) Programar "instalar_senales()" y "bucle_residente()" en "src/principal.c".
+  3) Hacer el experimento del inodo (Tarea 8.3) y programar "cuota.sh" e
+     "instalar_cron.sh" (ambos leen directo de "centinela.dat" con "od"!).
+  Cuando Juan Camilo suba Etapa 1 a "main", haces "git pull origin main", sacas
+  primero las 10 sumas rotas con "make carrera", aplicas el arreglo de 2 lineas
+  en "telemetria.c" y pruebas "centinela.sh" completo.
+
+ARCHIVOS DE CODIGO QUE SOLO TU MODIFICAS:
+  - centinela/src/telemetria.c
+  - centinela/src/principal.c
+  - centinela/scripts/centinela.sh
+  - centinela/scripts/cuota.sh
+  - centinela/scripts/instalar_cron.sh
+  - entregas/1026158102_Ana_Catalina/BITACORA.md  (tu bitacora personal)
+
+ARCHIVOS QUE NUNCA DEBES MODIFICAR:
+  - centinela/include/centinela.h   (prohibido por el profesor: anula la nota)
+  - centinela/src/traza.c           (ya viene completo, prohibido tocarlo)
+  - centinela/Makefile              (no hace falta tocarlo)
+  - Los archivos .c asignados a Juan Camilo y Heiller.
+
+
+2. TUS DATOS PERSONALES DE SEMILLA (C.C. 1026158102) + AVISO IMPORTANTE
+--------------------------------------------------------------------------------
+Tu semilla esta guardada en "semillas/semilla_1026158102/". Estos son tus
+numeros reales (de tu MI_SEMILLA.txt) para tu Bitacora. RECUERDA: jamas pongas
+estos valores escritos a mano en tus scripts ni en C; todo se lee del binario.
+
+  - Documento: 1026158102 | Mutacion: 1 | Tamano archivo: 133 bytes
+  - Tareas de CPU (6 tareas):
+      T1: llegada=2,  rafaga=5,  prioridad=5, afinidad=0x1
+      T2: llegada=4,  rafaga=14, prioridad=2, afinidad=0x1
+      T3: llegada=8,  rafaga=14, prioridad=3, afinidad=0x2
+      T4: llegada=10, rafaga=6,  prioridad=3, afinidad=0x3
+      T5: llegada=10, rafaga=11, prioridad=2, afinidad=0x2
+      T6: llegada=14, rafaga=3,  prioridad=4, afinidad=0x1
+      (Nota para tu Bitacora final: CPU ociosa en t=0..2; empate llegada t=10).
+  - Quantum Round Robin: 5
+  - Memoria: 4 marcos disponibles | 23 accesos:
+      7 3 3 0 3 5 1 1 1 5 1 4 5 4 1 4 1 5 4 4 0 0 4
+  - Disco: cilindros 0 .. 250 | cabezal inicial: 165 | 9 peticiones:
+      129 205 212 30 74 13 16 235 30
+  - Telemetria y operacion:
+      4 sensores x 894 lecturas = 3576 lecturas esperadas | buffer = 6
+      Cuota de disco = 1728 KB | Periodo cron = cada 5 minutos
+
+  *** AVISO MUY IMPORTANTE SOBRE EL CRON (Tarea 8.5) ***
+  En TU semilla el periodo es 5 minutos (5 SI divide a 60), pero en la semilla
+  de Juan Camilo es 7 minutos y en la de Heiller es 9 minutos (NO dividen a 60).
+  Ademas, en tu sustentacion el docente cambiara tu semilla en vivo. Por eso tu
+  "instalar_cron.sh" debe leer siempre el byte 36 con "od" y debes probarlo
+  tambien con las semillas de Juan Camilo (7) y Heiller (9)!
+
+
+3. QUE ARCHIVOS DEBES LEER PRIMERO (EN ESTE ORDEN)
+--------------------------------------------------------------------------------
+  1) README.md (en la raiz del repositorio).
+  2) centinela/00_EMPIECE_AQUI.txt (arranque general).
+  3) centinela/CENTINELA_Guia_Desarrollo.pdf -> Lee las paginas 13 a 19
+     (Etapa 6: tareas 6.1 a 6.5; Etapa 7: tareas 7.1 a 7.4; Etapa 8: tareas
+     8.1 a 8.5).
+  4) centinela/CENTINELA_Especificacion.pdf -> Consulta con cuidado:
+     - Pagina 3 (Restricciones 4, 5 y 6: errores explicitos, sigaction solo con
+       banderas, valgrind e ipcs limpios).
+     - Pagina 9 (Modulo 5: Telemetria y condicion de carrera).
+     - Pagina 10 (Modulo 6: Operacion shell, rotacion de log y trampa */7 cron).
+  5) centinela/src/telemetria.c, centinela/src/principal.c y los 3 archivos en
+     centinela/scripts/*.sh.
+
+
+4. PREPARACION INICIAL EN TU LINUX (ETAPA 0: TAREAS 0.1 A 0.3)
+--------------------------------------------------------------------------------
+Abre la terminal en tu Linux y ejecuta:
+
+  # Paso 1: Instalar herramientas obligatorias
+  sudo apt update
+  sudo apt install -y build-essential valgrind gdb shellcheck git lsof cron
+
+  # Paso 2: Clonar el repositorio y entrar
+  git clone https://github.com/Pytheiller-18/Proyecto_Final_Grupo3_Edgar.git
+  cd Proyecto_Final_Grupo3_Edgar
+
+  # Paso 3: Crear y activar tu rama de trabajo
+  git checkout -b rama-catalina
+
+  # Paso 4: Copiar TU semilla a centinela/ (Git la ignora ahi dentro)
+  cp semillas/semilla_1026158102/* centinela/
+
+  # Paso 5: Compilar y ver linea base
+  cd centinela
+  make
+  ./centinela centinela.dat
+  make pruebas
+
+Anota tu linea base y tus 6 datos en "entregas/1026158102_Ana_Catalina/BITACORA.md".
+
+
+5. QUE DEBES PROGRAMAR PASO A PASO
+--------------------------------------------------------------------------------
+
+================================================================================
+FASE A: ETAPA 6 - LA CONDICION DE CARRERA (centinela/src/telemetria.c)
+================================================================================
+(Ejecuta la Tarea 6.1 apenas Juan Camilo suba Etapa 1 a "main" y hagas
+"git pull origin main", ANTES de arreglar el archivo!).
+
+TAREA 6.1 - Reproducir el fallo y guardar las 10 sumas ANTES del arreglo:
+  En "centinela/", corre:
+    make carrera
+    make pruebas     # mira la seccion [5]: ahi te muestra la suma exacta esperada!
+  Copia y pega esas 10 sumas rotas en la Seccion 5.1 de tu BITACORA.md. Veras
+  que "IPC|consumidas" siempre da 3576 (cuadra), pero "IPC|suma" cambia y falla.
+
+TAREAS 6.2 y 6.3 - Ver el entrelazado y diagnosticar (Seccion 5.2 Bitacora):
+  Mira las lineas 102 a 108 de "src/telemetria.c":
+    op(VACIOS, -1);
+    int pos = b->escritura;          // <-- FUERA DEL MUTEX!
+    op(MUTEX, -1);
+    b->datos[pos] = valor;
+    b->escritura = (pos + 1) % cap;
+    op(MUTEX, +1);
+    op(LLENOS, +1);
+
+  Que ocurre: Como el buffer tiene capacidad 6 (varios huecos vacios), dos hijos
+  sensores pasan "op(VACIOS, -1)" al mismo tiempo y AMBOS leen el mismo valor de
+  "b->escritura" (por ejemplo pos = 0) antes de entrar al MUTEX. Luego el sensor
+  A entra al MUTEX, escribe en datos[0] y pone escritura = 1; enseguida el
+  sensor B entra al MUTEX, SOBRESCRIBE datos[0] (se pierde el valor de A!) y
+  vuelve a poner escritura = 1 (datos[1] queda en 0/viejo!). Como ambos hicieron
+  "op(LLENOS, +1)", el padre consume 3576 veces (el conteo cuadra), pero lee
+  casillas sobrescritas/vacias y la suma da mal!
+  Pruebalo con el "write(2, ...)" o con "gdb" de la pagina 14 de la Guia, anota
+  el choque en tu BITACORA.md y BORRA el "write()" temporal antes de seguir.
+
+TAREA 6.4 - Arreglar la carrera (exactamente 2 lineas movidas):
+  Mueve "op(MUTEX, -1);" justo ANTES de leer "b->escritura":
+    op(VACIOS, -1);
+    op(MUTEX, -1);
+    int pos = b->escritura;
+    b->datos[pos] = valor;
+    b->escritura = (pos + 1) % cap;
+    op(MUTEX, +1);
+    op(LLENOS, +1);
+  PROHIBIDO usar sleep/usleep, espera activa o meter todo el bucle en el mutex.
+  Corre "make carrera" y "make pruebas": las 10 corridas deben dar exactamente
+  la misma suma correcta! Pega las 10 sumas buenas en la Seccion 5.4 de tu
+  BITACORA.md.
+
+TAREA 6.5 - Cero basura IPC en todos los caminos (incluido error en fork):
+  Corre "make ipc-limpio" -> debe decir 0 y 0.
+  Revisa las lineas 91-97 de "telemetria.c": si "fork()" falla cuando "sensor > 0",
+  antes de retornar "CNT_ERR_RECURSO" conviene esperar/terminar los hijos ya
+  creados para que ninguno quede intentando usar semaforos borrados, asegurando
+  siempre "shmdt(b)", "shmctl(shmid, IPC_RMID, NULL)", "semctl(g_semid, 0, IPC_RMID)"
+  y "g_semid = -1".
+
+================================================================================
+FASE B: ETAPA 7 - MANEJO DE SENALES (centinela/src/principal.c)
+================================================================================
+
+TAREA 7.1 (TODO-8a en src/principal.c) - instalar_senales():
+  Crea 3 funciones manejadoras pequenas (async-signal-safe: NADA de printf,
+  fprintf ni shmctl adentro; UNICAMENTE levantar la bandera):
+    static void al_hup(int s)  { (void)s; cnt_recargar = 1; }
+    static void al_usr1(int s) { (void)s; cnt_volcar   = 1; }
+    static void al_term(int s) { (void)s; cnt_terminar = 1; }
+  En "instalar_senales()", registra SIGHUP, SIGUSR1 y SIGTERM usando "sigaction"
+  (NO uses "signal()"):
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+    sa.sa_handler = al_hup;  sigaction(SIGHUP,  &sa, NULL);
+    sa.sa_handler = al_usr1; sigaction(SIGUSR1, &sa, NULL);
+    sa.sa_handler = al_term; sigaction(SIGTERM, &sa, NULL);
+
+TAREAS 7.2, 7.3 y 7.4 (TODO-8b en src/principal.c) - bucle_residente():
+  - En "main()", nota que solo modulos "--todo" corrieron antes si modo no era
+    "--residente". En "bucle_residente(Semilla *s, const char *ruta)":
+    Crea una funcion auxiliar interna (por ejemplo "ejecutar_volcado(Semilla *s)")
+    que corra las metricas de CPU, memoria, disco y telemetria por "traza_emitir*".
+  - Cuando "cnt_recargar" vale 1 (llego SIGHUP):
+      cnt_recargar = 0;
+      Semilla nueva;
+      if (cargar_semilla(ruta, &nueva) == CNT_OK) {
+          liberar_semilla(s);
+          *s = nueva;
+          traza_cerrar();
+          traza_abrir(s->documento, "traza.txt"); // util tambien al rotar logs!
+          traza_emitir("DEMONIO", "evento", "recargado");
+      }
+  - Cuando "cnt_volcar" vale 1 (llego SIGUSR1):
+      cnt_volcar = 0;
+      ejecutar_volcado(s);
+  - Para esperar senales sin quemar CPU (Tarea 7.2 y 7.4):
+      Puedes usar "pause();" o, mejor aun (suma puntos en defensa!), cerrar la
+      carrera entre comprobar las banderas y dormir usando "sigprocmask" (bloquear
+      SIGHUP/SIGUSR1/SIGTERM antes del chequeo del while) + "sigsuspend(&mascara_vacia)"
+      adentro, restaurando la mascara al salir del bucle. Documenta esa carrera y
+      por que "sigprocmask + sigsuspend" es atomico en la Seccion 6 de tu BITACORA.md.
+  - Al recibir SIGTERM ("cnt_terminar == 1"), el bucle termina y "main()" cierra
+    la traza y llama "liberar_semilla(&s)" limpiamente.
+  - Ejecuta la prueba exacta de la Tarea 7.3 (Guia pagina 16) verificando HUP,
+    USR1, TERM e "ipcs" en 0 y 0.
+
+================================================================================
+FASE C: ETAPA 8 - GUIONES DE SHELL Y CRON (centinela/scripts/*.sh)
+================================================================================
+REGLAS ESTRICTAS PARA LOS 3 SCRIPTS:
+  - Mantener "set -euo pipefail" arriba.
+  - Poner comillas dobles en TODAS las expansiones: "$PID", "$SEMILLA", etc.
+  - PROHIBIDO poner "sleep 1" suelto al azar: solo dentro de un bucle acotado
+    comprobando una condicion real (como "kill -0").
+  - Correr siempre: "shellcheck -S warning scripts/*.sh" -> debe dar CERO avisos!
+
+TAREAS 8.1, 8.2 y 8.3 (TODO-9 en scripts/centinela.sh):
+  - trap de limpieza si el propio script se interrumpe a mitad de arranque.
+  - estado (TODO-9c): si existe "$PIDF", lee PID; comprueba si vive con
+    "if kill -0 "$PID" 2>/dev/null; then ps -p "$PID" -o pid,etime,pcpu,pmem,comm ...".
+    Si no vive o no hay "$PIDF", informa claramente que esta detenido sin que el
+    script reviente por "set -e".
+  - arrancar (TODO-9a): si "$PIDF" existe y "kill -0" dice que ya esta vivo,
+    avisa por stderr y "exit 1" (no lances dos instancias!). Si no, lanza:
+    "$BIN" "$SEMILLA" --residente >> "$LOG" 2>&1 &
+    guarda "$!" en "$PIDF" y verifica que arranco.
+  - parar (TODO-9b): lee PID de "$PIDF" (si no esta vivo, limpia "$PIDF" y sale).
+    Envia "kill -TERM "$PID"" y espera hasta 10 segundos comprobando:
+      for _ in $(seq 1 10); do
+          kill -0 "$PID" 2>/dev/null || break
+          sleep 1
+      done
+    Si tras 10 s sigue vivo ("kill -0 "$PID" 2>/dev/null"), envia "kill -KILL "$PID""
+    y reporta "apagado sucio" a stderr. Borra "$PIDF" y comprueba con "ipcs -m"
+    e "ipcs -s" que quedaron 0 objetos IPC.
+  - recargar (TODO-9d): valida proceso vivo y envia "kill -HUP "$PID"".
+  - volcar (TODO-9e): valida proceso vivo y envia "kill -USR1 "$PID"".
+  - rotar (TODO-9f): haz primero en "/tmp/rot" el experimento del inodo de la
+    Tarea 8.3 (Guia pagina 18) para ver por que un simple "mv" sigue escribiendo
+    en ".1". Luego rota de ".4"->".5", ".3"->".4", ".2"->".3", ".1"->".2", y
+    para el "$LOG" activo usa "cp -p "$LOG" "$LOG.1" && : > "$LOG"" (tecnica
+    copytruncate que conserva el mismo inodo del descriptor stdout del proceso
+    en segundo plano, y opcionalmente envia SIGHUP si esta vivo para reabrir
+    traza.txt). Anota la explicacion del inodo en tu BITACORA.md!
+
+TAREA 8.4 (TODO-10 en scripts/cuota.sh):
+  - Lee la cuota directo de los bytes 28..31 del binario (nunca a mano!):
+      CUOTA_KB=$(od -An -tu4 -j28 -N4 "$SEMILLA" | tr -d '[:space:]')
+  - Crea "$RAIZ" ("mkdir -p "$RAIZ"") si no existe para que "du" no falle.
+  - informe (TODO-10a): "du -h "$RAIZ" | sort -hr".
+  - revisar (TODO-10b): calcula "USO_KB=$(du -sk "$RAIZ" | awk '{print $1}')".
+    Si "USO_KB <= CUOTA_KB" imprime resumen y "exit 0"; si supera, "exit 1".
+  - podar (TODO-10c): soporta "--forzar" en "$1" o "$2". Si ya cabe en la cuota,
+    termina en 0. Si excede, recorre los archivos regulares dentro de "$RAIZ"
+    ordenados del MAS VIEJO al mas nuevo por modificacion (nunca el directorio
+    "$RAIZ"), saltando cualquier archivo abierto por procesos (comprobable con
+    "lsof -- "$archivo" >/dev/null 2>&1" o mirando enlaces en "/proc/[0-9]*/fd").
+    Muestra que va a borrar y cuanto libera; sin "--forzar" pide confirmacion
+    interactiva ("read -r resp"); borra uno por uno y SE DETIENE en cuanto el
+    uso vuelve a ser "<= CUOTA_KB".
+
+TAREA 8.5 (TODO-11 en scripts/instalar_cron.sh):
+  - Si "$1" es "--quitar": lee "crontab -l 2>/dev/null || true", filtra las
+    lineas que NO contengan "# CENTINELA" y recarga el crontab limpio.
+  - Modo normal: lee "MIN=$(od -An -tu1 -j36 -N1 "$SEMILLA" | tr -d '[:space:]')".
+  - Filtra cualquier linea previa con "# CENTINELA" para que sea IDEMPOTENTE
+    (correrlo 3 veces seguidas debe dejar UNA sola linea "# CENTINELA").
+  - Redirige la salida de "cuota.sh revisar" agregando marca de fecha a un
+    archivo ".log" con rutas absolutas (nunca a "/dev/null").
+  - OJO CON LA EXPRESION DE MINUTOS: documenta en BITACORA.md que pasa cuando N
+    no divide a 60 (como 7 o 9). Si deseas que dispare cada N minutos exactos
+    desde epoch incluso cuando N no divide a 60 (ej. corriendo cada minuto en
+    cron y comprobando "(( ($(date +%s) / 60) % MIN == 0 ))") o usando "*/$MIN"
+    con el analisis del hueco documentado, pruebalo con tu semilla (5) y tambien
+    con las de Juan Camilo (7) y Heiller (9)!
+
+
+6. COMO SUBIR TU AVANCE A GITHUB SIN AFECTAR A LOS DEMAS
+--------------------------------------------------------------------------------
+Desde la raiz "Proyecto_Final_Grupo3_Edgar/":
+
+  # 1. Traer lo ultimo de main (especialmente cuando Juan Camilo suba Etapa 1)
+  git pull origin main
+
+  # 2. Verificar con shellcheck y pruebas antes de subir
+  cd centinela
+  shellcheck -S warning scripts/*.sh
+  make pruebas
+  make ipc-limpio
+  cd ..
+
+  # 3. Revisar git status (solo deben salir tus archivos)
+  git status
+
+  # 4. Agregar UNICAMENTE tus archivos asignados y tu bitacora personal
+  git add centinela/src/telemetria.c centinela/src/principal.c
+  git add centinela/scripts/centinela.sh centinela/scripts/cuota.sh centinela/scripts/instalar_cron.sh
+  git add entregas/1026158102_Ana_Catalina/BITACORA.md
+
+  # 5. Guardar commit y subir tu rama
+  git commit -m "feat(m5-m6): corregir carrera IPC, agregar senales residente y scripts shell"
+  git push -u origin rama-catalina
+
+Abre un Pull Request de "rama-catalina" hacia "main" (ver instrucciones en
+"INTEGRACION_Y_APLICACION_FINAL.txt").
+
+
+7. TU ENTREGABLE FINAL (ETAPA 9)
+--------------------------------------------------------------------------------
+  1) En codigo comun: "telemetria.c", "principal.c" y los 3 scripts en "scripts/"
+     compilando sin avisos y pasando Baterias [5], [6] y [7] de "make pruebas".
+  2) Al integrar todo el grupo en "main", seguir "INTEGRACION_Y_APLICACION_FINAL.txt"
+     para completar las 6 secciones de "entregas/1026158102_Ana_Catalina/BITACORA.md",
+     generar tu "traza.txt" y "PRUEBAS.txt" con tu semilla (1026158102), y
+     estudiar tambien los modulos de Juan Camilo y Heiller para la sustentacion.
+================================================================================

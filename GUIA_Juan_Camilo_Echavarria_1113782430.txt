@@ -1,0 +1,304 @@
+================================================================================
+  GUIA INDIVIDUAL DE TRABAJO - PROYECTO CENTINELA (GRUPO 3)
+  Integrante : Juan Camilo Echavarria
+  Cedula     : 1113782430
+  Rama Git   : rama-juan
+  Etapas     : Etapa 0 (local), Etapa 1 (M1 Semilla), Etapa 2 (M4 Disco), Etapa 9
+================================================================================
+
+1. RESUMEN DE TU ROL EN EL EQUIPO
+--------------------------------------------------------------------------------
+Eres quien abre la puerta tecnica del proyecto. Tu trabajo tiene dos partes:
+
+  - PARTE A (PRIORIDAD MAXIMA - Etapa 1): Programar "centinela/src/semilla.c".
+    Este archivo abre el binario "centinela.dat", comprueba que no este danado
+    y guarda todos los datos en memoria para que el resto del programa funcione.
+    Apenas termines la Etapa 1, subela a GitHub para que Heiller y Ana Catalina
+    puedan probar sus modulos con las semillas reales.
+
+  - PARTE B (Etapa 2): Programar "centinela/src/disco.c" con los 3 algoritmos
+    de movimiento del cabezal de disco (FCFS, SSTF y SCAN).
+
+ARCHIVOS DE CODIGO QUE SOLO TU MODIFICAS:
+  - centinela/src/semilla.c
+  - centinela/src/disco.c
+  - entregas/1113782430_Juan_Camilo/BITACORA.md  (tu bitacora personal)
+
+ARCHIVOS QUE NUNCA DEBES MODIFICAR:
+  - centinela/include/centinela.h   (prohibido por el profesor: anula la nota)
+  - centinela/src/traza.c           (ya viene completo, prohibido tocarlo)
+  - centinela/Makefile              (no hace falta tocarlo)
+  - Los archivos .c y .sh asignados a Heiller y Ana Catalina.
+
+
+2. TUS DATOS PERSONALES DE SEMILLA (C.C. 1113782430)
+--------------------------------------------------------------------------------
+Tu semilla esta guardada en "semillas/semilla_1113782430/". Estos son tus
+numeros reales (tomados de tu MI_SEMILLA.txt) para comprobar tus calculos.
+RECUERDA: nunca escribas estos numeros fijos dentro del codigo en C; tu codigo
+debe leerlos del archivo binario "centinela.dat".
+
+  - Documento: 1113782430 | Mutacion: 1 | Tamano exacto archivo: 125 bytes
+  - Tareas de CPU (5 tareas):
+      T1: llegada=2,  rafaga=13, prioridad=5, afinidad=0x1
+      T2: llegada=5,  rafaga=9,  prioridad=5, afinidad=0x3
+      T3: llegada=6,  rafaga=2,  prioridad=2, afinidad=0x1
+      T4: llegada=7,  rafaga=12, prioridad=5, afinidad=0x3
+      T5: llegada=10, rafaga=4,  prioridad=5, afinidad=0x1
+      (Nota util para tu Bitacora al final: en t=0..2 la CPU esta ociosa).
+  - Quantum Round Robin: 5
+  - Memoria: 4 marcos disponibles | 19 accesos:
+      6 7 1 1 5 4 6 1 7 0 3 6 7 5 0 3 1 4 0
+  - Disco: cilindros 0 .. 216 | cabezal inicial: 190 | 11 peticiones:
+      27 104 132 65 154 55 36 201 141 210 36
+  - Telemetria y operacion:
+      5 sensores x 478 lecturas = 2390 lecturas esperadas | buffer = 7
+      Cuota de disco = 2336 KB | Periodo cron = cada 7 minutos
+      (Nota util para tu Bitacora: 7 NO divide a 60; */7 deja un hueco de 4 min
+      entre el minuto 56 y el 00 de la siguiente hora).
+
+
+3. QUE ARCHIVOS DEBES LEER PRIMERO (EN ESTE ORDEN)
+--------------------------------------------------------------------------------
+  1) README.md (en la raiz del repositorio).
+  2) centinela/00_EMPIECE_AQUI.txt (resumen rapido de arranque).
+  3) centinela/CENTINELA_Guia_Desarrollo.pdf -> Lee de la pagina 2 a la 8
+     (Etapa 0, Etapa 1: tareas 1.1 a 1.7, y Etapa 2: tareas 2.1 a 2.4).
+  4) centinela/CENTINELA_Especificacion.pdf -> Consulta solo estas partes:
+     - Pagina 3 (Tabla 1: codigos de salida 0, 2, 3, 4, 5, 6, 7).
+     - Pagina 4 (Tabla 2: cabecera de 44 bytes; Tabla 3: cuerpo; FNV-1a).
+     - Pagina 6 (Modulo 1: La semilla) y Pagina 8 (Modulo 4: Disco).
+  5) centinela/include/centinela.h y centinela/src/principal.c -> Leelos sin
+     modificarlos para ver que campos tiene "Semilla" y "Tarea".
+
+
+4. PREPARACION INICIAL EN TU LINUX (ETAPA 0: TAREAS 0.1 A 0.3)
+--------------------------------------------------------------------------------
+Abre la terminal en tu maquina Linux y ejecuta estos comandos uno por uno:
+
+  # Paso 1: Instalar las herramientas obligatorias
+  sudo apt update
+  sudo apt install -y build-essential valgrind gdb shellcheck git
+
+  # Paso 2: Clonar el repositorio del grupo y entrar
+  git clone https://github.com/Pytheiller-18/Proyecto_Final_Grupo3_Edgar.git
+  cd Proyecto_Final_Grupo3_Edgar
+
+  # Paso 3: Crear y activar tu rama de trabajo personal
+  git checkout -b rama-juan
+
+  # Paso 4: Copiar TU semilla a la carpeta centinela/ (Git la ignora ahi dentro,
+  # asi que nunca danaras ni pisaras la semilla de tus companeros)
+  cp semillas/semilla_1113782430/* centinela/
+
+  # Paso 5: Entrar a centinela/, compilar y medir la linea base (Tareas 0.1 y 0.2)
+  cd centinela
+  ls -l centinela.dat MI_SEMILLA.txt centinela_CORRUPTA.dat
+  make
+  ./centinela centinela.dat
+  echo $?
+  make pruebas
+
+Que debes ver hoy: "make" compila con CERO avisos, "./centinela centinela.dat"
+imprime lineas "CNT|..." con -1 y ceros (normal porque faltan los TODO), y
+"make pruebas" muestra cuantas baterias fallan al inicio. Anota ese dato y tus
+6 parametros de semilla en "entregas/1113782430_Juan_Camilo/BITACORA.md".
+
+
+5. QUE DEBES PROGRAMAR PASO A PASO
+--------------------------------------------------------------------------------
+
+================================================================================
+FASE A (URGENTE): ETAPA 1 - LEER Y VALIDAR LA SEMILLA (centinela/src/semilla.c)
+================================================================================
+
+TAREA 1.1 - Mirar el binario desde Linux antes de programar:
+  Dentro de "centinela/", corre estos comandos y comprueba que dan tus numeros:
+    stat -c%s centinela.dat                  # debe dar 125 (44 + 5*8 + 19 + 11*2)
+    od -A d -t c centinela.dat | head -1     # primeros 4 caracteres: C N T L
+    od -An -tu2 -j6  -N2 centinela.dat       # n_tareas -> debe dar 5
+    od -An -tu2 -j16 -N2 centinela.dat       # quantum  -> debe dar 5
+    od -An -tu2 -j18 -N2 centinela.dat       # marcos   -> debe dar 4
+    od -An -tu4 -j28 -N4 centinela.dat       # cuota_kb -> debe dar 2336
+
+TAREA 1.2 - Entender la trampa del relleno (padding):
+  Haz en "/tmp/prueba_struct.c" el pequeno programa de 10 lineas de la pagina 4
+  de la Guia de Desarrollo. Veras que aunque 1+2+2+1+1+1 suma 8 bytes, en C
+  "sizeof(struct Prueba)" da mas (10 bytes) porque el compilador mete relleno
+  para alinear enteros de 16 bits. Por eso ESTA PROHIBIDO leer tareas con un
+  solo "fread" a una struct: debes leer campo por campo con "leer_u8/u16/u32/u64".
+  Anota esto en la Seccion 1 de tu BITACORA.md (es pregunta fija de defensa).
+
+TAREA 1.3 (TODO-2a en src/semilla.c) - Implementar fnv1a32():
+  Formula exacta sobre "n" bytes (usa "uint32_t", nunca "int" ni "long"):
+    uint32_t h = 0x811C9DC5u;
+    for (size_t i = 0; i < n; i++) {
+        h ^= datos[i];
+        h *= 0x01000193u;
+    }
+    return h;
+  CUIDADO: el XOR (^=) va ANTES de multiplicar (*=). Comprueba temporalmente
+  que "" (0 bytes) da 0x811c9dc5, "a" (1 byte) da 0xe40c292c y "foobar" (6 bytes)
+  da 0xbf9cf968.
+
+TAREA 1.4 (TODO-1 en src/semilla.c) - Leer el resto de la cabecera (44 bytes):
+  En "cargar_semilla()", ya vienen leidos: magic (4B), version (2B), n_tareas (2B)
+  y documento (8B) -> van 16 bytes. Debes leer los campos restantes EN ESTE ORDEN
+  EXACTO (Tabla 2 de la Especificacion), devolviendo "CNT_ERR_TRUNCADA" (previo
+  "fclose(f)") si cualquiera de las lecturas devuelve distinto de 0:
+    1. s->quantum       con leer_u16 (bytes 16..17)
+    2. s->marcos        con leer_u16 (bytes 18..19)
+    3. s->n_ref         con leer_u16 (bytes 20..21)
+    4. s->n_disco       con leer_u16 (bytes 22..23)
+    5. s->cabeza        con leer_u16 (bytes 24..25)
+    6. s->cilindros     con leer_u16 (bytes 26..27)
+    7. s->cuota_kb      con leer_u32 (bytes 28..31)
+    8. checksum_cab     con leer_u32 (bytes 32..35) -> variable local uint32_t
+                        (NO es un campo de Semilla; lo usaras en TODO-2b)
+    9. s->minutos_cron  con leer_u8  (byte 36)
+   10. s->n_sensores    con leer_u8  (byte 37)
+   11. s->capacidad     con leer_u8  (byte 38)
+   12. s->mutacion      con leer_u8  (byte 39)
+   13. s->lecturas      con leer_u32 (bytes 40..43)
+
+  Justo al terminar la cabecera, comprueba:
+    if (ftell(f) != 44L) { fclose(f); return CNT_ERR_TRUNCADA; }
+
+TAREA 1.5 (TODO-2b en src/semilla.c) - Validar ANTES de interpretar el cuerpo:
+  El cuerpo empieza en el byte 44 y debe medir exactamente:
+    size_t esperado = (size_t)s->n_tareas * 8u
+                    + (size_t)s->n_ref
+                    + (size_t)s->n_disco * 2u;
+  Pasos seguros:
+    1. Usa fseek(f, 0, SEEK_END) y ftell(f) para saber el tamano total del
+       archivo. Si el archivo mide menos de (44 + esperado), cierra "f" y
+       devuelve "CNT_ERR_TRUNCADA" (codigo 6).
+    2. Vuelve al byte 44 con fseek(f, 44L, SEEK_SET).
+    3. Reserva un buffer temporal "uint8_t *buf = malloc(tam_cuerpo)" (donde
+       tam_cuerpo son los bytes desde 44 hasta el final del archivo; si malloc
+       falla, fclose y return CNT_ERR_RECURSO).
+    4. Lee "tam_cuerpo" bytes con fread. Si fread no lee todos, libera "buf",
+       cierra "f" y devuelve "CNT_ERR_TRUNCADA".
+    5. Calcula "fnv1a32(buf, tam_cuerpo)" y comparalo con "checksum_cab".
+       Si NO coinciden: free(buf), fclose(f) y return CNT_ERR_CHECKSUM (codigo 5).
+    6. Comprueba tambien limites maximos de seguridad (n_tareas <= CNT_MAX_TAREAS,
+       n_ref <= CNT_MAX_REF, n_disco <= CNT_MAX_DISCO, marcos <= CNT_MAX_MARCOS).
+    7. Vuelve a posicionar el archivo en 44 con fseek(f, 44L, SEEK_SET) (o lee
+       desde el buffer) y libera "buf" cuando ya no lo necesites.
+
+  Pruebalo con los 5 casos de la Guia (pagina 5):
+    ./centinela centinela.dat           ; echo $?   # debe dar 0
+    ./centinela centinela_CORRUPTA.dat  ; echo $?   # debe dar 5
+    ./centinela no_existe.dat           ; echo $?   # debe dar 2
+    make pruebas                                    # la Bateria [2] debe dar OK!
+
+TAREA 1.6 (TODO-1b en src/semilla.c) - Armar la tabla de procesos y arreglos:
+  1. Para cada una de las "s->n_tareas" tareas del cuerpo:
+     - Lee en orden: id (u8), llegada (u16), rafaga (u16), prioridad (u8),
+       afinidad (u8) y relleno (u8 -> leelo y descartalo, ocupa 1 byte).
+     - Reserva un nodo con "Tarea *t = malloc(sizeof(Tarea))". Si falla malloc,
+       llama "liberar_semilla(s)", cierra "f" y devuelve "CNT_ERR_RECURSO".
+     - Inicializa todos sus campos:
+         t->id = id; t->llegada = llegada; t->rafaga = rafaga;
+         t->prioridad = prioridad; t->afinidad = afinidad;
+         t->restante = (int)rafaga;
+         t->espera = 0;
+         t->fin = -1;
+         t->sig_tabla = NULL;
+         t->sig_cola = NULL;
+     - Enlazalo al FINAL de "s->tabla" por "sig_tabla" (lleva un puntero local
+       "ultimo_tabla" para mantener exactamente el mismo orden del archivo:
+       T1 -> T2 -> T3 -> T4 -> T5).
+  2. Lee los "s->n_ref" bytes uno por uno en "s->referencias[i]" (con leer_u8).
+  3. Lee los "s->n_disco" enteros en "s->peticiones[i]" (con leer_u16).
+  4. Comprueba temporalmente imprimiendo a stderr que coinciden al 100% con tu
+     "MI_SEMILLA.txt", y BORRA ese fprintf temporal apenas lo verifiques (toda
+     salida oficial va por traza_emitir, nunca por printf/fprintf tuyos).
+
+TAREA 1.7 (TODO-1c en src/semilla.c) - Implementar liberar_semilla():
+  Si "!s" retorna. Recorre "s->tabla" guardando el siguiente ANTES de liberar:
+    Tarea *t = s->tabla;
+    while (t != NULL) {
+        Tarea *sig = t->sig_tabla;
+        free(t);
+        t = sig;
+    }
+    s->tabla = NULL;
+  Corre "make fugas" -> valgrind debe decir "0 errors" y "All heap blocks were
+  freed -- no leaks are possible".
+
+  >>> HITO DE EQUIPO: Apenas Bateria [2], Bateria [3] y "make fugas" esten en OK,
+      HAZ COMMIT Y PUSH DE TU RAMA (ver Seccion 6 abajo) y avisa al grupo por
+      WhatsApp/Discord para unir Etapa 1 a "main" y desbloquear a tus companeros.
+
+================================================================================
+FASE B: ETAPA 2 - PLANIFICACION DE DISCO (centinela/src/disco.c)
+================================================================================
+
+TAREA 2.1 - Calculo de FCFS a mano en papel:
+  Con tu cabezal inicial en 190 y tu cola (27, 104, 132, 65, 154, 55, 36, 201,
+  141, 210, 36), suma las 11 distancias |destino - origen| en papel y anota el
+  total en tu BITACORA.md antes de programar.
+
+TAREA 2.2 (TODO-6a en src/disco.c) - disco_fcfs():
+  Recorre "pet[0 .. n-1]" desde "pos = cabeza", acumulando "abs((int)pet[i] - pos)"
+  y actualizando "pos = pet[i]". Devuelve el movimiento total.
+  Corre: "make && ./centinela centinela.dat --solo-disco" -> "FCFS|movimiento"
+  debe dar exactamente el mismo numero que calculaste a mano en la Tarea 2.1.
+
+TAREA 2.3 (TODO-6b en src/disco.c) - disco_sstf():
+  - NO modifiques ni ordenes "pet" (es const). Usa un arreglo local
+    "int atendida[CNT_MAX_DISCO] = {0};".
+  - En cada paso (n veces), busca entre las no atendidas la de menor distancia
+    "|pet[j] - pos|".
+  - REGLA DE DESEMPATE OBLIGATORIA: a igual distancia, gana el cilindro MENOR:
+      if (dist < mejor_dist || (dist == mejor_dist && pet[j] < pet[mejor_idx]))
+  - Comprueba el caso del libro (cola: 98 183 37 122 14 124 65 67, cabezal: 53)
+    -> debe dar exactamente 236. Tu SSTF debe salir menor o igual que tu FCFS.
+
+TAREA 2.4 (TODO-6c en src/disco.c) - disco_scan():
+  Variante exacta que califica el profesor (Especificacion pagina 8):
+    1. El cabezal se mueve PRIMERO hacia cilindros menores (<= cabeza),
+       atendiendo en bajada las peticiones que encuentre de mayor a menor.
+    2. Llega SIEMPRE hasta el cilindro 0, AUNQUE no haya ninguna peticion en 0.
+    3. En 0 invierte direccion y sube atendiendo las peticiones pendientes (> cabeza)
+       de menor a mayor hasta la ultima peticion pendiente (no sube hasta
+       cilindros-1, se detiene en la peticion mas alta pendiente; si no hubiera
+       ninguna peticion mayor que cabeza, termina en 0 tras haber llegado al 0).
+  Comprueba el caso del libro (cola: 98 183 37 122 14 124 65 67, cabezal: 53,
+  cilindros: 200) -> baja de 53 a 0 (53) y sube de 0 a 183 (183) = 236 exactos!
+
+
+6. COMO SUBIR TU AVANCE A GITHUB SIN AFECTAR A LOS DEMAS
+--------------------------------------------------------------------------------
+Ejecuta estos comandos desde la raiz "Proyecto_Final_Grupo3_Edgar/":
+
+  # 1. Revisar que archivos cambiaste (solo deben aparecer tus archivos!)
+  git status
+
+  # 2. Agregar UNICAMENTE tus archivos asignados y tu bitacora personal
+  git add centinela/src/semilla.c centinela/src/disco.c
+  git add entregas/1113782430_Juan_Camilo/BITACORA.md
+
+  # 3. Guardar commit descriptivo
+  git commit -m "feat(m1-m4): implementar lector de semilla y algoritmos de disco"
+
+  # 4. Subir tu rama a GitHub
+  git push -u origin rama-juan
+
+Luego abre un Pull Request en GitHub de "rama-juan" hacia "main" (o avisa al
+grupo para integrarlo siguiendo "INTEGRACION_Y_APLICACION_FINAL.txt").
+
+
+7. TU ENTREGABLE FINAL (ETAPA 9)
+--------------------------------------------------------------------------------
+  1) En codigo comun: "src/semilla.c" y "src/disco.c" compilando con 0 warnings,
+     pasando Baterias [2] y [3] de "make pruebas" y limpio en "make fugas".
+  2) Cuando los 3 integrantes hayan unido sus ramas en "main", sigue las
+     instrucciones de "INTEGRACION_Y_APLICACION_FINAL.txt" para:
+     - Completar las 6 secciones de "entregas/1113782430_Juan_Camilo/BITACORA.md"
+       con los resultados reales de TU semilla (1113782430).
+     - Guardar tu "traza.txt" y tu "PRUEBAS.txt" en tu carpeta de "entregas/".
+     - Estudiar tambien los archivos de Heiller y Ana Catalina para responder
+       cualquier pregunta al azar en la sustentacion individual (50 puntos).
+================================================================================

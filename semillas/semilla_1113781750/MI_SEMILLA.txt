@@ -1,0 +1,51 @@
+==============================================================================
+  PROYECTO CENTINELA  -  SU SEMILLA
+  Documento: 1113781750      Mutacion: 1
+==============================================================================
+
+  Estos son los parametros que trae centinela.dat. Su programa NO debe
+  leerlos de aqui: debe leerlos del binario. Esta hoja es solo para que
+  usted pueda comprobar que su lector de semilla funciona.
+
+------------------------------------------------------------------------------
+  PLANIFICADOR DE CPU
+------------------------------------------------------------------------------
+     id   llegada   rafaga   prioridad   afinidad
+     T1        0        8         2        0x1
+     T2        2       14         2        0x1
+     T3        6        3         4        0x3
+     T4       10       13         2        0x3
+     T5       13       12         5        0x3
+     T6       16        9         1        0x2
+     T7       17       12         5        0x3
+
+     quantum para Round Robin: 2
+
+------------------------------------------------------------------------------
+  MEMORIA
+------------------------------------------------------------------------------
+     marcos disponibles: 5
+     cadena de referencia (25 accesos):
+     2 1 5 2 7 2 1 2 6 2 2 6 1 4 4 0 3 1 0 0 6 5 7 7 7
+
+------------------------------------------------------------------------------
+  DISCO
+------------------------------------------------------------------------------
+     cilindros: 0 .. 201
+     posicion inicial del cabezal: 157
+     cola de peticiones (10):
+     126 130 43 14 55 8 79 49 119 159
+
+------------------------------------------------------------------------------
+  CONCURRENCIA Y AUTOMATIZACION
+------------------------------------------------------------------------------
+     procesos sensores:        4
+     lecturas por sensor:      813
+     capacidad del buffer:     4
+     cuota de disco:           2752 KB
+     periodo del cron:         cada 9 minutos
+
+==============================================================================
+  El total que su agregador debe contar si NADA se pierde:
+     4 sensores x 813 lecturas = 3252
+==============================================================================
