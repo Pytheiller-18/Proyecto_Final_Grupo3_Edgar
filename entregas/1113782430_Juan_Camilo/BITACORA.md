@@ -174,6 +174,66 @@ possible` y `ERROR SUMMARY: 0 errors from 0 contexts`.
 
 ---
 
+
+## Tareas Fase 2
+
+**Tarea 2.1 Calcular el Orden de llegada**
+FCFS atiende las peticiones en el orden de llegada, sin re ordenarlas. Con el cabezal en 190 y la cola 27, 104, 132, 65, 154, 55, 36, 201, 141, 210, 36, el recorrido total calculado a mano es de 1010 cilindros.
+
+| Paso       | Desde | Hasta | Recorrido | Acumulado |
+| ---------- | ----- | ----- | --------- | --------- |
+| 1          | 190   | 27    | 163       | 163       |
+| 2          | 27    | 104   | 77        | 240       |
+| 3          | 104   | 132   | 28        | 268       |
+| 4          | 132   | 65    | 67        | 335       |
+| 5          | 65    | 154   | 89        | 424       |
+| 6          | 154   | 55    | 99        | 523       |
+| 7          | 55    | 36    | 19        | 542       |
+| 8          | 36    | 201   | 165       | 707       |
+| 9          | 201   | 141   | 60        | 767       |
+| 10         | 141   | 210   | 69        | 836       |
+| 11         | 210   | 36    | 174       | 1010      |
+| Total FCFS |       |       |           | 1010      |
+
+
+**Tarea 2.2  Comprobar si el Calculo es Correcto**
+![Tablas Procesos Error](img/T2.2-EscaneoFCFS.png)
+La prueba resulto con 1010 , el resultado planteado en la tarea 1.1
+
+
+**Tarea 2.3 - SSTF y el desempate**
+
+SSTF atiende siempre la petición pendiente más cercana al cabezal. Como `pet`
+es `const`, no la re ordeno: llevo un arreglo local `atendida[]` y, en cada uno
+de los `n` pasos, busco entre las no atendidas la de menor distancia. El
+desempate va **dentro** de la comparación: a igual distancia gana el cilindro
+menor (`dist == mejor_dist && pet[j] < pet[mejor_idx]`), tal como fija la
+especificación para que el resultado sea único.
+
+**Resultados**
+-  SSTF: 203
+-  FCFS: 1010
+- Ahorro: 1010 − 203 = 807 cilindros (cerca del 80 %).
+
+**Verificación.** En la semilla no hay empates entre cilindros distintos, así
+que su resultado no prueba el desempate. Por lo que se escribió un `main` de prueba aparte
+con dos casos:
+
+```c
+uint16_t libro[]  = {98, 183, 37, 122, 14, 124, 65, 67};
+uint16_t empate[] = {40, 60, 30};
+printf("SSTF libro : %d\n", disco_sstf(libro, 8, 53));   /* 236 */
+printf("SSTF empate: %d\n", disco_sstf(empate, 3, 50));   /* 50  */
+```
+
+El caso del libro da 236. El caso del empate (cabezal 50, dos peticiones a
+distancia 10) da 50 porque el desempate elige 40 antes que 60; si eligiera el
+mayor daría 40. Así comprobé que la regla realmente se aplica.
+
+![](img/T2.3-PruebaSSTF.png)
+
+Tarea 2.4 - 
+
 ## 2. El orden del Round Robin
 
 Por qué las llegadas entran a la cola antes que la tarea expropiada, y qué
