@@ -59,6 +59,14 @@ int disco_scan(const uint16_t *pet, int n, int cabeza, int cilindros) {
      * la que se verifica. Si usted implementa otra, su numero no va a
      * coincidir aunque su codigo este bien: por eso la especificacion la fija.
      * ======================================================================== */
-    (void)pet; (void)n; (void)cabeza; (void)cilindros;
-    return -1;
+   (void)cilindros;    /* esta variante no usa el tamano del disco */
+
+int mayor = -1;     /* mayor peticion pendiente por encima del cabezal */
+for (int j = 0; j < n; j++)
+    if (pet[j] > cabeza && (int)pet[j] > mayor)
+        mayor = pet[j];
+
+int total = cabeza;               /* bajar de cabeza hasta el cilindro 0 */
+if (mayor != -1) total += mayor; /* subir de 0 hasta la peticion mas alta */
+return total;
 }
