@@ -113,7 +113,8 @@ Tres decisiones que usted tomó, con la alternativa que descartó y el motivo.
 No sirve "usé una lista enlazada": sirve "usé X en vez de Y porque Z".
 
 ### 1.1
-**Decisión:**
+**Decisión:** Usar arreglos  de tamano 16 en mem_reemplazo en memoria.c en vez de tama;o fijo,
+porque mem_melody llama a marcos +1 y as[i nunca hay desbordamiento
 **Alternativa descartada:**
 **Por qué:**
 
@@ -159,19 +160,46 @@ TOTAL DE FALLOS: 4
 Las dos líneas de **su** código en que se diferencian:
 
 ```c
+if (p == POL_LRU) {
+    instante[pos] = i;
+}
 
 ```
 
 El acceso concreto de **su** cadena de referencia en que empiezan a divergir:
 
+Los marcos divergen en el acceso 14 (i=13, pagina 4) con los marcos llenos, [2,1,5,7,6]
+FIFO expulsa primero a 2, mientras que LRU expulsa a 5 porque la usada hace m[as tiempo en i = 2
+
+TOTALES tarea 3.4
+Luego de ejecutar el codigo sin errores tenemos que 
+Mis primeros 8 (5 marcos) -> FIFO = 4 (esperado: 4)
+Libro (3 marcos) -> FIFO = 15 (esperado: 15)
+Libro (3 marcos) -> LRU  = 12 (esperado: 12)
+Libro (3 marcos) -> OPT  = 9 (esperado: 9)
+
+Con 3 y 4 marcos: 11 fallos
+Anomalia? No, porque mi semilla 1113781750 no presenta anomalia de Belandi
+
+
 ---
 
 ## 4. Su anomalía de Belady
 
-- Fallos con mis marcos (FIFO):
-- Fallos con un marco más (FIFO):
-- ¿Apareció la anomalía?
-- Por qué FIFO puede empeorar con más marcos y LRU no:
+- Fallos con mis marcos (FIFO): 11 con 5 marcos
+- Fallos con un marco más (FIFO):11 con 6 marcos
+- ¿Apareció la anomalía? = No (1 no es mayor a 11)
+- Por que FIFO puede empeorar con mas marcos y LRU no: 
+FIFO puede empeorar con mas marcos porque FIFO es un algoritmo no apliadizo (non-stack algorithm).
+Al basarse estrictamente en el orden cronológico de llegada, un aumento en la cantidad de marcos puede provocar
+que se desaloje una página de uso frecuente simplemente por haber ingresado antes,
+incrementando los fallos de página (Anomalía de Belady).
+
+Por el contrario, LRU pertenece a los algoritmos apiladizos (stack algorithms),
+donde el conjunto de páginas residentes con $m$ marcos siempre está contenido
+dentro del conjunto con $m+1$ marcos para cualquier referencia. En consecuencia,
+al disponer de mayor memoria, los fallos de página en LRU nunca aumentan.
+
 
 ---
 
