@@ -93,6 +93,18 @@ Qué dos instrucciones, de qué dos procesos, en qué orden se intercalan para
 que se pierda una lectura. Un diagrama o una tabla de entrelazado.
 *"Faltaba un mutex" no es un diagnóstico.*
 
+sensor 2 -> pos 2
+sensor 3 -> pos 2
+---
+sensor 3 -> pos 4
+sensor 0 -> pos 4
+---
+sensor 0 -> pos 5
+sensor 3 -> pos 5
+---
+sensor 3 -> pos 5
+sensor 1 -> pos 5
+---
 ```
 
 
