@@ -17,32 +17,79 @@
 
 /* --------------------------------------------------------------------------
  *  La cola de listos: FIFO por sig_cola.
- * -------------------------------------------------------------------------- */
+ * -------------------------------------------------------------------------- 
 void cola_encolar(Tarea **cabeza, Tarea **ultimo, Tarea *t) {
-    /* ===================== TODO-3a ===========================================
+     * ===================== TODO-3a ===========================================
      * Encole t al final. Mantenga *ultimo al dia: una cola que recorre toda
      * la lista en cada encolado funciona, pero con 7 tareas y quantum 2 hace
      * cientos de recorridos inutiles y en la defensa se lo van a preguntar.
-     * ======================================================================== */
+     * ======================================================================== 
     (void)cabeza; (void)ultimo; (void)t;
 }
 
 Tarea *cola_desencolar(Tarea **cabeza, Tarea **ultimo) {
-    /* ===================== TODO-3b ===========================================
+     * ===================== TODO-3b ===========================================
      * Saque el primero. Si la cola queda vacia, *ultimo tambien debe quedar
      * en NULL. Devuelva NULL si no hay nada.
-     * ======================================================================== */
+     * ======================================================================== 
     (void)cabeza; (void)ultimo;
     return NULL;
 }
 
 void reiniciar_tareas(Semilla *s) {
-    /* ===================== TODO-3c ===========================================
+     * ===================== TODO-3c ===========================================
      * Deje cada tarea como recien cargada: restante = rafaga, espera = 0,
      * fin = -1, sig_cola = NULL. No toque sig_tabla.
-     * ======================================================================== */
+     * ======================================================================== 
     (void)s;
+}*/
+
+
+void cola_encolar(Tarea **cabeza, Tarea **ultimo, Tarea *t) {
+    if (!cabeza || !ultimo || !t) {
+        return;
+    }
+
+    t->sig_cola = NULL;
+    if (*cabeza == NULL) {
+        *cabeza = t;
+        *ultimo = t;
+    } else {
+        (*ultimo)->sig_cola = t;
+        *ultimo = t;
+    }
 }
+
+Tarea *cola_desencolar(Tarea **cabeza, Tarea **ultimo) {
+    if (!cabeza || !ultimo || *cabeza == NULL) {
+        return NULL;
+    }
+
+    Tarea *primero = *cabeza;
+    *cabeza = primero->sig_cola;
+    if (*cabeza == NULL) {
+        *ultimo = NULL;
+    }
+    primero->sig_cola = NULL;
+    return primero;
+}
+
+void reiniciar_tareas(Semilla *s) {
+    if (!s) {
+        return;
+    }
+
+    for (Tarea *t = s->tabla; t != NULL; t = t->sig_tabla) {
+        t->restante = (int)t->rafaga;
+        t->espera   = 0;
+        t->fin      = -1;
+        t->sig_cola = NULL;
+    }
+}
+
+
+
+
 
 /* =============================================================================
  *  SJF  -  no preventivo

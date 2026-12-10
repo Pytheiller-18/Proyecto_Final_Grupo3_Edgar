@@ -119,9 +119,14 @@ porque mem_melody llama a marcos +1 y as[i nunca hay desbordamiento
 **Por qué:**
 
 ### 1.2
-**Decisión:**
-**Alternativa descartada:**
+**Decisión:** 
+Implementar la cola de listos enlazando los mismos nodos Tarea mediante sig_cola y manteniendo 
+un puntero *ultimo para insertar en 𝑂(1)
+**Alternativa descartada:** 
+Copiar las estructuras Tarea a un arreglo auxiliar o recorrer la lista desde *cabeza en cada cola_encolar (O(n))
 **Por qué:**
+Porque copiar rompe el variante estructural y recorrer desde cabezza desperdicia cientos derecorridos innecesarios
+con quantum 2
 
 ### 1.3
 **Decisión:**
@@ -200,6 +205,19 @@ donde el conjunto de páginas residentes con $m$ marcos siempre está contenido
 dentro del conjunto con $m+1$ marcos para cualquier referencia. En consecuencia,
 al disponer de mayor memoria, los fallos de página en LRU nunca aumentan.
 
+TAREA 4.1
+¿Su cola_encolar es O(1) u O(n)? ¿Por qué?
+R//- Es O(1) osea que es tiempo constante, porque mantnemos un puntero *ultimo al final de la cola y 
+encolamos directamente en (*ultimo)->sig_cola en un numero fijo de pasos sin recorrer la lista desde cabeza
+
+¿Qué pasaría con 10.000 tareas?
+R//- Con nuestra cola O(1) sigue tomando el mismo tiempo constante, si fuera O(n)recorriendo desde el inicio, 
+, encolar 10.000 tareas requeriria decenas de millones de iteraciones y empeorar[ia el Round Robin al re-encolar
+en cada quantum.
+
+TAREA 4.2 
+reiniciar_tareas() de llama en src/principal.c entre cada algoritmo para devolver restante, espera, fin y sig_cola
+a su estado inicial sin alterar sig_tabla
 
 ---
 
