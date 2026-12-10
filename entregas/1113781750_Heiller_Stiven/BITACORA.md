@@ -11,6 +11,100 @@
 > Si usó inteligencia artificial, dígalo: para qué, y qué tuvo que corregirle.
 > Eso no resta un punto.
 
+>Hemos utilizado la IA como el orquestador para distribuir los ejercicios a
+>cada integrante,dar las instrucciones del orden que debemos leer los
+>documetos, verificar la metodolog[ia y que el ejercicio de cad uno no se 
+>sobraponga o interfiera con el proceso de otro companero, organizo folders
+>para que cada uno hiciera su parte y tuviera las instrucciones explicadas
+>segun su parte correspondiente.
+
+>En lo personal tambien estoy utilizando gemini para la resolucion de errores
+
+---
+## 0. Línea base y datos de semilla Heiller 
+
+heiller@debian-VM:~/Proyecto_Final_Grupo3_Edgar$ cd centinela/
+heiller@debian-VM:~/Proyecto_Final_Grupo3_Edgar/centinela$ make
+gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude -g -O0 -c src/semilla.c -o src/semilla.o
+gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude -g -O0 -c src/planificador.c -o src/planificador.o
+gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude -g -O0 -c src/memoria.c -o src/memoria.o
+gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude -g -O0 -c src/disco.c -o src/disco.o
+gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude -g -O0 -c src/telemetria.c -o src/telemetria.o
+gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude -g -O0 -c src/traza.c -o src/traza.o
+gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude -g -O0 -c src/principal.c -o src/principal.o
+
+  ============================================================
+   Compilado sin errores.
+
+   Ahora:   ./centinela centinela.dat
+            make pruebas
+
+   Y siga la guia:  CENTINELA_Guia_Desarrollo.pdf
+   Va por la TAREA 0.1. No improvise el orden.
+  ============================================================
+
+heiller@debian-VM:~/Proyecto_Final_Grupo3_Edgar/centinela$ ./centinela centinela.dat
+CNT|1113781750|FIFO|fallos|-1
+CNT|1113781750|LRU|fallos|-1
+CNT|1113781750|OPT|fallos|-1
+CNT|1113781750|BELADY|fallos_m|-1
+CNT|1113781750|BELADY|fallos_m1|-1
+CNT|1113781750|BELADY|anomalia|No
+CNT|1113781750|FCFS|movimiento|-1
+CNT|1113781750|SSTF|movimiento|-1
+CNT|1113781750|SCAN|movimiento|-1
+CNT|1113781750|IPC|consumidas|0
+CNT|1113781750|IPC|suma|0
+CNT|1113781750|IPC|esperado|0
+heiller@debian-VM:~/Proyecto_Final_Grupo3_Edgar/centinela$ make pruebas
+gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude -g -O0 -o pruebas/prueba_invariante pruebas/prueba_invariante.c src/planificador.o src/semilla.o src/traza.o
+==============================================================
+ PRUEBAS DE CAJA BLANCA  -  proyecto CENTINELA
+==============================================================
+
+[1] Modulo 2: la cola de listos no son copias
+  MAL  1. encolar deja cabeza=T1 y ultimo=T3
+  MAL  2. la cola ve los cambios hechos por la tabla (no son copias)
+  MAL  3. la tabla ve los cambios hechos por la cola
+  MAL  4. desencolar devuelve T1, T2, T3 en ese orden
+  OK   5. al vaciarse, cabeza y ultimo quedan en NULL
+
+  4 fallo(s)
+  MAL invariante estructural
+
+[2] Modulo 1: codigos de salida ante semillas invalidas
+  OK  archivo que no existe -> sale con 2
+  OK  magic invalido -> sale con 3
+  MAL checksum invalido -> salio con 0, esperaba 5
+  MAL archivo truncado -> salio con 0, esperaba 6
+  OK  semilla valida -> sale con 0
+
+[3] Traza: formato CNT|documento|modulo|clave|valor
+  OK  6 lineas con el formato correcto
+
+[4] Determinismo de los modulos de simulacion
+  OK  CPU: dos corridas dan exactamente lo mismo
+
+[5] Modulo 5: 10 corridas de la telemetria
+       su semilla: 4 sensores x 813 lecturas
+       suma correcta: 8131320312   elementos: 3252
+  MAL la suma da 0 en las 10 corridas: el modulo 5 no esta lanzando nada
+         (lo mas probable: el modulo 1 todavia no lee n_sensores)
+
+[6] Modulo 5: limpieza de objetos IPC
+  MAL quedaron 16 segmento(s) y 0 arreglo(s) de semaforos sin liberar
+         limpielos con: ipcs -m | awk '$1=="0x00000000"{print $2}' | xargs -r -n1 ipcrm -m
+
+[7] Guiones de shell
+  OK  shellcheck sin avisos de nivel warning o superior
+
+==============================================================
+ 5 PRUEBA(S) FALLARON
+==============================================================
+make: *** [Makefile:41: pruebas] Error 1
+
+
+
 ---
 
 ## 1. Decisiones de diseño
@@ -48,6 +142,19 @@ señale las dos tareas concretas cuyo orden cambia.
 ---
 
 ## 3. FIFO contra LRU
+Los 8 numeros de referencia de mi Semilla fueron:
+2, 1, 5, 2, 7, 2, 1, 2
+tabla_fifo.txt
+Acceso  Referencia  Marco 0  Marco 1  Marco 2  Marco 3  Marco 4  ¿Fallo?
+1       2           2        -        -        -        -        Sí (1)
+2       1           2        1        -        -        -        Sí (2)
+3       5           2        1        5        -        -        Sí (3)
+4       2           2        1        5        -        -        No
+5       7           2        1        5        7        -        Sí (4)
+6       2           2        1        5        7        -        No
+7       1           2        1        5        7        -        No
+8       2           2        1        5        7        -        No
+TOTAL DE FALLOS: 4
 
 Las dos líneas de **su** código en que se diferencian:
 
