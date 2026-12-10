@@ -73,11 +73,18 @@ El acceso concreto de **su** cadena de referencia en que empiezan a divergir:
 ### 5.1 Reproducción — las 10 sumas ANTES de arreglar
 
 ```
-corrida  1:
-corrida  2:
-...
-corrida 10:
-suma correcta según MI_SEMILLA.txt:
+CNT|1026158102|IPC|suma|8983596865
+CNT|1026158102|IPC|suma|8840599279
+CNT|1026158102|IPC|suma|8943596734
+CNT|1026158102|IPC|suma|8948596513
+CNT|1026158102|IPC|suma|8976601027
+CNT|1026158102|IPC|suma|8967599703
+CNT|1026158102|IPC|suma|9083596971
+CNT|1026158102|IPC|suma|9014595308
+CNT|1026158102|IPC|suma|8949590192
+CNT|1026158102|IPC|suma|9031600395
+suma correcta según MI_SEMILLA.txt: 8941596684
+aciertos: 0 de 10
 ```
 
 ### 5.2 El diagnóstico
@@ -86,6 +93,18 @@ Qué dos instrucciones, de qué dos procesos, en qué orden se intercalan para
 que se pierda una lectura. Un diagrama o una tabla de entrelazado.
 *"Faltaba un mutex" no es un diagnóstico.*
 
+sensor 2 -> pos 2
+sensor 3 -> pos 2
+---
+sensor 3 -> pos 4
+sensor 0 -> pos 4
+---
+sensor 0 -> pos 5
+sensor 3 -> pos 5
+---
+sensor 3 -> pos 5
+sensor 1 -> pos 5
+---
 ```
 
 
@@ -107,9 +126,17 @@ serializar los productores):
 ### 5.4 Las 10 sumas DESPUÉS
 
 ```
-corrida  1:
-...
-corrida 10:
+CNT|1026158102|IPC|suma|8941596684
+CNT|1026158102|IPC|suma|8941596684
+CNT|1026158102|IPC|suma|8941596684
+CNT|1026158102|IPC|suma|8941596684
+CNT|1026158102|IPC|suma|8941596684
+CNT|1026158102|IPC|suma|8941596684
+CNT|1026158102|IPC|suma|8941596684
+CNT|1026158102|IPC|suma|8941596684
+CNT|1026158102|IPC|suma|8941596684
+CNT|1026158102|IPC|suma|8941596684
+
 ```
 
 ---

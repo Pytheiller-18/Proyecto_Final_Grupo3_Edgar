@@ -13,6 +13,7 @@
  *     ./centinela centinela.dat --solo-ipc
  *     ./centinela centinela.dat --residente -> se queda vivo esperando senales
  * ============================================================================= */
+#define _POSIX_C_SOURCE 200809L
 #include "centinela.h"
 #include <stdlib.h>
 #include <string.h>
@@ -51,22 +52,51 @@ volatile sig_atomic_t cnt_terminar = 0;
  *   c) Despues de un SIGTERM, 'ipcs -m' e 'ipcs -s' no deben mostrar ningun
  *      objeto suyo. Esto se comprueba en la demostracion, delante de usted.
  * ============================================================================= */
+static void al_recibir_hup(int s)  { (void)s; cnt_recargar = 1; }
+static void al_recibir_usr1(int s) { (void)s; cnt_volcar = 1; }
+static void al_recibir_term(int s) { (void)s; cnt_terminar = 1; }
+
 static void instalar_senales(void) {
-    /* ===================== TODO-8a ======================================== */
+    struct sigaction sa;
+    memset(&sa, 0, sizeof sa);
+    sigemptyset(&sa.sa_mask);
+
+    sa.sa_handler = al_recibir_hup;
+    sigaction(SIGHUP, &sa, NULL);
+    sa.sa_handler = al_recibir_usr1;
+    sigaction(SIGUSR1, &sa, NULL);
+    sa.sa_handler = al_recibir_term;
+    sigaction(SIGTERM, &sa, NULL);
 }
 
 /* El bucle del modo residente. */
 static void bucle_residente(Semilla *s, const char *ruta) {
-    /* ===================== TODO-8b ===========================================
-     * while (!cnt_terminar) {
-     *     if (cnt_recargar) { ... recargar la semilla, bandera a 0 ... }
-     *     if (cnt_volcar)   { ... volcar estadisticas, bandera a 0 ... }
-     *     pause();   <- y piense: que pasa si la senal llega JUSTO antes del
-     *                  pause()? Esa carrera tiene nombre y tiene solucion.
-     *                  Documentela en BITACORA.md seccion 6.
-     * }
-     * ======================================================================== */
-    (void)s; (void)ruta;
+    fprintf(stderr, "centinela: listo\n");
+    while (!cnt_terminar) {
+        if (cnt_recargar) {
+            const char *log = getenv("CENTINELA_LOG");
+            if (log && !freopen(log,"a", stderr)) {
+                cnt_terminar = 1;
+            }
+            Semilla nueva;
+            if (cargar_semilla(ruta, &nueva) == CNT_OK) {
+                liberar_semilla(s);
+                *s = nueva;
+                fprintf(stderr, "centinela: semilla recargada\n");
+            } else {
+                fprintf(stderr, "centinela: recarga fallida, sigo con la anterior\n");
+            }
+            cnt_recargar = 0;
+        }
+        if (cnt_volcar) {
+            fprintf(stderr, "centinela: tareas=%u marcos=%u sensores=%u cuota_kb=%u\n",
+                    (unsigned)s->n_tareas, (unsigned)s->marcos,
+                    (unsigned)s->n_sensores, (unsigned)s->cuota_kb);
+            cnt_volcar = 0;
+        }
+        pause();
+    }
+    fprintf(stderr, "centinela: terminando\n");
 }
 
 /* -------------------------------------------------------------------------- */
