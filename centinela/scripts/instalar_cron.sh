@@ -20,5 +20,42 @@
 #       y si de verdad es "cada 7 minutos". Esa discusion va en BITACORA.md.
 # =============================================================================
 set -euo pipefail
-# ===================== TODO-11 ===============================================
-echo "TODO-11"
+
+MARCA="# CENTINELA"
+# cron no arranca en esta carpeta: se guarda la ruta completa del proyecto
+DIR="$(cd "$(dirname "$0")/.." && pwd)"
+SEMILLA="${SEMILLA:-$DIR/centinela.dat}"
+
+TMP="$(mktemp)"
+trap 'rm -f "$TMP"' EXIT
+
+# copia del crontab actual sin nuestra linea (las demas se conservan)
+crontab -l 2>/dev/null | grep -vF "$MARCA" > "$TMP" || true
+
+if [ "${1:-}" = "--quitar" ]; then
+    crontab "$TMP"
+    echo "entrada de CENTINELA quitada"
+    exit 0
+fi
+
+# minutos_cron es el byte 36 de la semilla
+N="$(od -An -tu1 -j36 -N1 "$SEMILLA" | tr -d ' ')"
+if [ -z "$N" ] || [ "$N" -eq 0 ]; then
+    echo "minutos_cron invalido" >&2
+    exit 1
+fi
+
+ORDEN="cd '$DIR' && SEMILLA='$SEMILLA' ./scripts/cuota.sh revisar >> cuota_cron.log 2>&1"
+
+if [ "$N" -lt 60 ] && [ $((60 % N)) -eq 0 ]; then
+    LINEA="*/$N * * * * $ORDEN $MARCA"
+else
+    # N no divide a 60: se despierta cada minuto y corre solo cada N minutos
+    # (en crontab el signo % se escribe \%)
+    LINEA="* * * * * [ \$((\$(date +\\%s) / 60 \\% $N)) -eq 0 ] && $ORDEN $MARCA"
+fi
+
+mkdir -p "$DIR/datos"
+printf '%s\n' "$LINEA" >> "$TMP"
+crontab "$TMP"
+echo "instalado: $LINEA"

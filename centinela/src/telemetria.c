@@ -100,8 +100,8 @@ int telemetria_ejecutar(const Semilla *s, long *consumidas, long *suma) {
                 long valor = (long)(sensor + 1) * 1000000L + (long)k;
 
                 op(VACIOS, -1);
-                int pos = b->escritura;
                 op(MUTEX, -1);
+                int pos = b->escritura;
                 b->datos[pos] = valor;
                 b->escritura = (pos + 1) % cap;
                 op(MUTEX, +1);
