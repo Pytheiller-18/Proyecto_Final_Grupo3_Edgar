@@ -19,19 +19,19 @@ Tres decisiones que usted tomó, con la alternativa que descartó y el motivo.
 No sirve "usé una lista enlazada": sirve "usé X en vez de Y porque Z".
 
 ### 1.1
-**Decisión:**
-**Alternativa descartada:**
-**Por qué:**
+**Decisión:** Arreglar la carrera moviendo la lectura de `b->escritura` dentro del mutex.
+**Alternativa descartada:** Un semáforo global que pusiera en fila a los productores.
+**Por qué:** Da la suma correcta, pero se pierde la concurrencia y el buffer acotado deja de tener sentido.
 
 ### 1.2
-**Decisión:**
-**Alternativa descartada:**
-**Por qué:**
+**Decisión:** Al recibir SIGHUP, cargar la semilla en una variable nueva y reemplazar la anterior solo si cargó bien.
+**Alternativa descartada:** Liberar la semilla actual y después cargar la nueva.
+**Por qué:** Si el archivo nuevo está corrupto, el servicio quedaría sin datos. Así sigue con los anteriores.
 
 ### 1.3
-**Decisión:**
-**Alternativa descartada:**
-**Por qué:**
+**Decisión:** Para rotar el log, renombrarlo y mandar SIGHUP para que el programa abra uno nuevo.
+**Alternativa descartada:** Copiar el log y vaciarlo (`copytruncate`).
+**Por qué:** Lo que se escriba entre la copia y el vaciado se pierde.
 
 ---
 
@@ -89,39 +89,53 @@ aciertos: 0 de 10
 
 ### 5.2 El diagnóstico
 
-Qué dos instrucciones, de qué dos procesos, en qué orden se intercalan para
-que se pierda una lectura. Un diagrama o una tabla de entrelazado.
-*"Faltaba un mutex" no es un diagnóstico.*
+Cada productor ejecutaba `int pos = b->escritura;` **antes** de `op(MUTEX, -1)`.
 
+Evidencia de mi traza:
+
+```
 sensor 2 -> pos 2
 sensor 3 -> pos 2
 ---
 sensor 3 -> pos 4
 sensor 0 -> pos 4
----
-sensor 0 -> pos 5
-sensor 3 -> pos 5
----
-sensor 3 -> pos 5
-sensor 1 -> pos 5
----
 ```
 
-
-
+Entrelazado:
 
 ```
+tiempo      Sensor 2                 Sensor 3                 escritura
+t1          lee pos = 2                                       2
+t2                                   lee pos = 2              2
+t3          datos[2] = su valor                               2
+t4          escritura = 3                                     3
+t5                                   datos[2] = su valor      3   <- borra el del sensor 2
+t6                                   escritura = 3            3
+```
 
-Por qué el **conteo** cuadraba mientras la **suma** no:
+Por qué el **conteo** cuadraba mientras la **suma** no: los dos sensores hacían
+`op(LLENOS, +1)`, así que el agregador leía tantas veces como lecturas se
+producían. Pero un dato quedaba borrado y en su lugar se leía una casilla con un
+valor viejo. El índice seguía siendo una posición válida, pero avanzaba una sola
+vez por dos escrituras.
 
 ### 5.3 El arreglo
 
 ```c
-
+op(VACIOS, -1);
+op(MUTEX, -1);
+int pos = b->escritura;
+b->datos[pos] = valor;
+b->escritura = (pos + 1) % cap;
+op(MUTEX, +1);
+op(LLENOS, +1);
 ```
 
-Qué descarté y por qué (espera activa, sleep, ampliar la sección crítica,
-serializar los productores):
+Qué descarté y por qué:
+- `sleep`: solo reduce la probabilidad del choque.
+- Espera activa: gasta CPU y no es atómica.
+- Mutex alrededor de todo el bucle o un semáforo global: se pierde la concurrencia.
+- Poner `MUTEX` antes de `VACIOS`: puede causar interbloqueo.
 
 ### 5.4 Las 10 sumas DESPUÉS
 
@@ -143,10 +157,19 @@ CNT|1026158102|IPC|suma|8941596684
 
 ## 6. Señales
 
-- Por qué `printf` no es async-signal-safe:
-- Diferencia entre `signal` y `sigaction`, y por qué importa aquí:
-- La carrera entre comprobar la bandera y llamar a `pause()`: cuál es, y cómo
-  la cerré:
+- Por qué `printf` no es async-signal-safe: usa un buffer interno. Si la señal
+  interrumpe un `printf` a medias y el manejador llama otro, la salida se puede
+  dañar o el programa trabarse. Por eso el manejador solo levanta una bandera.
+- Diferencia entre `signal` y `sigaction`, y por qué importa aquí: el
+  comportamiento de `signal` cambia entre sistemas; `sigaction` es uniforme y deja
+  controlar qué pasa mientras se atiende la señal.
+- `volatile`: obliga a volver a leer la variable, porque puede cambiar en cualquier momento.
+- `sig_atomic_t`: tipo que se escribe de una sola vez.
+- La carrera entre comprobar la bandera y llamar a `pause()`: si la señal llega
+  entre las dos cosas, el programa se duerme sin atenderla. **No la cerré.** La
+  solución es bloquear las señales con `sigprocmask` y esperar con `sigsuspend`,
+  que desbloquea y duerme en un solo paso.
+- Prueba: sobrevivió a HUP y USR1 y terminó con TERM.
 
 ---
 
@@ -154,12 +177,30 @@ CNT|1026158102|IPC|suma|8941596684
 
 | Para qué la usé | Qué me dio | Qué tuve que corregirle |
 |---|---|---|
-|  |  |  |
+| Guiarme en la carrera (etapa 6) | Pasos para reproducirla, la traza, la explicación y el arreglo | Nada en el código |
+| Señales y guiones (etapas 7 y 8) | El código de `principal.c` y de los tres guiones; yo lo instalé y lo probé | Nada en el código |
+| Revisar objetos IPC | Primero supuso que los 9 segmentos eran restos míos | Con `ipcs -m` vimos que 8 eran de otras aplicaciones |
+| Redactar esta bitácora | Un borrador con mis resultados | PENDIENTE: anotar lo que yo cambie |
+
+---
+
+## Registro de tareas (etapas 6 a 8)
+
+- **6.5 IPC:** de las pruebas interrumpidas quedó memoria y semáforos sin borrar.
+  Después de limpiar, los 8 segmentos restantes no eran míos (ninguno de 152 bytes).
+- **8.1:** `set -e` termina el guion si una orden falla; `pipefail` hace que una
+  tubería falle si falla cualquiera de sus partes.
+- **8.3 Inodo:** líneas en `bitacora.log`: PENDIENTE. En `bitacora.log.1`: PENDIENTE.
+  Pasa porque el proceso escribe en el mismo inodo aunque el archivo cambie de nombre.
+  Lo resolví reabriendo el log al recibir SIGHUP.
+- **8.4:** `du` mide lo que ocupan los archivos de una carpeta; `df` mide todo el
+  sistema de archivos. Para la cuota sirve `du`.
+- **8.5 Cron:** mi periodo es 5 minutos y 5 divide a 60, así que `*/5` es exacto.
+  Si N no divide a 60, el guion corre cada minuto y solo actúa cuando toca.
 
 ---
 
 ## 8. Lo que no alcancé a hacer
 
-Ser honesto aquí vale más que dejarlo en blanco. Un módulo declarado
-incompleto con el diagnóstico de por qué se califica mejor que un módulo
-que finge funcionar.
+- No cerré la carrera de `pause()` (sección 6).
+
