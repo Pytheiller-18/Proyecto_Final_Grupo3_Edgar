@@ -91,7 +91,8 @@ void reiniciar_tareas(Semilla *s) {
 
 
 
-/* =============================================================================
+/*A PARTIR DE AQUI CAMBIO LAS FUNCIONES plan_sjf, Plan_round_robin, Plan_prioridades
+  =============================================================================
  *  SJF  -  no preventivo
  *  Desempate: rafaga menor; si empatan, id menor.
  *  Si en el instante t no hay ninguna tarea llegada y sin terminar, la CPU
@@ -102,13 +103,13 @@ void reiniciar_tareas(Semilla *s) {
  *     SJF|orden          -> T3,T1,T2,...   (en el orden en que se ejecutaron)
  *     SJF|espera_prom    -> con 2 decimales
  *     SJF|retorno_prom   -> con 2 decimales
- * ============================================================================= */
+ * ============================================================================= 
 void plan_sjf(Semilla *s) {
-    /* ===================== TODO-4a ======================================== */
+     ===================== TODO-4a ======================================== 
     (void)s;
 }
 
-/* =============================================================================
+ =============================================================================
  *  ROUND ROBIN  -  quantum = s->quantum
  *
  *  LA REGLA QUE MAS SE EQUIVOCA, y la unica que hace que su traza coincida
@@ -123,13 +124,13 @@ void plan_sjf(Semilla *s) {
  *  Debe emitir:
  *     RR|cambios_ctx     -> cuantas veces se le entrego la CPU a una tarea
  *     RR|espera_prom     -> con 2 decimales
- * ============================================================================= */
+ * ============================================================================= 
 void plan_round_robin(Semilla *s) {
-    /* ===================== TODO-4b ======================================== */
+     ===================== TODO-4b ======================================== 
     (void)s;
 }
 
-/* =============================================================================
+ =============================================================================
  *  PRIORIDADES  -  preventivo, con envejecimiento
  *
  *  prioridad 1 = la mas alta.
@@ -146,8 +147,286 @@ void plan_round_robin(Semilla *s) {
  *
  *  Debe emitir:
  *     PRIO|cambios_ctx   PRIO|espera_prom   PRIO|espera_max
- * ============================================================================= */
+ * ============================================================================= 
 void plan_prioridades(Semilla *s) {
-    /* ===================== TODO-4c ======================================== */
+     ===================== TODO-4c ======================================== 
     (void)s;
+}*/
+
+/* --- Helpers internos del modulo 2 (no salen en centinela.h) -------------- */
+
+static void encolar_llegadas(Semilla *s, int *encolada, int t,
+                             Tarea **cab, Tarea **ult) {
+    while (1) {
+        Tarea *sig = NULL;
+        int sig_idx = -1;
+        int idx = 0;
+        for (Tarea *x = s->tabla; x != NULL; x = x->sig_tabla, idx++) {
+            if (encolada[idx] || (int)x->llegada > t) {
+                continue;
+            }
+            if (!sig || x->llegada < sig->llegada ||
+                (x->llegada == sig->llegada && x->id < sig->id)) {
+                sig = x;
+                sig_idx = idx;
+            }
+        }
+        if (!sig) {
+            break;
+        }
+        encolada[sig_idx] = 1;
+        cola_encolar(cab, ult, sig);
+    }
+}
+
+static int proxima_llegada(Semilla *s, const int *encolada) {
+    int prox = -1;
+    int idx = 0;
+    for (Tarea *x = s->tabla; x != NULL; x = x->sig_tabla, idx++) {
+        if (encolada[idx]) {
+            continue;
+        }
+        if (prox == -1 || (int)x->llegada < prox) {
+            prox = (int)x->llegada;
+        }
+    }
+    return prox;
+}
+
+static int prioridad_efectiva(const Tarea *t) {
+    int p = (int)t->prioridad - (t->espera / CNT_ENVEJECIMIENTO);
+    return (p < 1) ? 1 : p;
+}
+
+static void cola_sacar(Tarea **cabeza, Tarea **ultimo, Tarea *objetivo) {
+    if (!cabeza || !ultimo || !*cabeza || !objetivo) {
+        return;
+    }
+    Tarea *ant = NULL;
+    Tarea *cur = *cabeza;
+    while (cur && cur != objetivo) {
+        ant = cur;
+        cur = cur->sig_cola;
+    }
+    if (!cur) {
+        return;
+    }
+    if (ant == NULL) {
+        *cabeza = cur->sig_cola;
+    } else {
+        ant->sig_cola = cur->sig_cola;
+    }
+    if (*ultimo == cur) {
+        *ultimo = ant;
+    }
+    cur->sig_cola = NULL;
+}
+
+/* --- TAREA 5.2: SJF no preventivo (TODO-4a) ------------------------------- */
+void plan_sjf(Semilla *s) {
+    if (!s || s->n_tareas == 0 || !s->tabla) {
+        return;
+    }
+
+    int t = 0;
+    int terminadas = 0;
+    int n = (int)s->n_tareas;
+    double suma_espera = 0.0;
+    double suma_retorno = 0.0;
+    char orden[128];
+    size_t pos = 0;
+    orden[0] = '\0';
+
+    while (terminadas < n) {
+        Tarea *mejor = NULL;
+        for (Tarea *x = s->tabla; x != NULL; x = x->sig_tabla) {
+            if (x->fin != -1 || (int)x->llegada > t) {
+                continue;
+            }
+            if (!mejor || x->rafaga < mejor->rafaga ||
+                (x->rafaga == mejor->rafaga && x->id < mejor->id)) {
+                mejor = x;
+            }
+        }
+
+        if (!mejor) {
+            int prox = -1;
+            for (Tarea *x = s->tabla; x != NULL; x = x->sig_tabla) {
+                if (x->fin != -1) {
+                    continue;
+                }
+                if (prox == -1 || (int)x->llegada < prox) {
+                    prox = (int)x->llegada;
+                }
+            }
+            t = prox;
+            continue;
+        }
+
+        mejor->espera = t - (int)mejor->llegada;
+        t += (int)mejor->rafaga;
+        mejor->restante = 0;
+        mejor->fin = t;
+
+        int retorno = mejor->fin - (int)mejor->llegada;
+        suma_espera += (double)mejor->espera;
+        suma_retorno += (double)retorno;
+
+        if (terminadas > 0 && pos < sizeof(orden) - 1) {
+            orden[pos++] = ',';
+        }
+        int escritos = snprintf(orden + pos, sizeof(orden) - pos,
+                                "T%u", (unsigned)mejor->id);
+        if (escritos > 0) {
+            size_t disp = sizeof(orden) - 1 - pos;
+            pos += ((size_t)escritos < disp) ? (size_t)escritos : disp;
+        }
+
+        terminadas++;
+    }
+
+    traza_emitir("SJF", "orden", orden);
+    traza_emitir_real("SJF", "espera_prom", suma_espera / (double)n);
+    traza_emitir_real("SJF", "retorno_prom", suma_retorno / (double)n);
+}
+
+/* --- TAREA 5.4: Round Robin (TODO-4b) ------------------------------------- */
+void plan_round_robin(Semilla *s) {
+    if (!s || s->n_tareas == 0 || !s->tabla) {
+        return;
+    }
+
+    int n = (int)s->n_tareas;
+    if (n > 64) {
+        return;
+    }
+    int q = (s->quantum > 0) ? (int)s->quantum : 1;
+    int encolada[64] = {0};
+    Tarea *cab = NULL;
+    Tarea *ult = NULL;
+    int t = 0;
+    int terminadas = 0;
+    long cambios_ctx = 0;
+
+    encolar_llegadas(s, encolada, t, &cab, &ult);
+
+    while (terminadas < n) {
+        if (!cab) {
+            int prox = proxima_llegada(s, encolada);
+            if (prox > t) {
+                t = prox;
+            }
+            encolar_llegadas(s, encolada, t, &cab, &ult);
+        }
+
+        Tarea *actual = cola_desencolar(&cab, &ult);
+        cambios_ctx++;
+
+        int rodaja = (actual->restante < q) ? actual->restante : q;
+        t += rodaja;
+        actual->restante -= rodaja;
+
+        /* 1ro: llegadas durante la rodaja (incluyendo el instante t) */
+        encolar_llegadas(s, encolada, t, &cab, &ult);
+
+        /* 2do: solo despues, re-encolar actual si aun le queda rafaga */
+        if (actual->restante > 0) {
+            cola_encolar(&cab, &ult, actual);
+        } else {
+            actual->fin = t;
+            actual->espera = actual->fin - (int)actual->llegada - (int)actual->rafaga;
+            terminadas++;
+        }
+    }
+
+    double suma_espera = 0.0;
+    for (Tarea *x = s->tabla; x != NULL; x = x->sig_tabla) {
+        suma_espera += (double)x->espera;
+    }
+
+    traza_emitir_num("RR", "cambios_ctx", cambios_ctx);
+    traza_emitir_real("RR", "espera_prom", suma_espera / (double)n);
+}
+
+/* --- TAREA 5.5: Prioridades preventivas con envejecimiento (TODO-4c) ------ */
+void plan_prioridades(Semilla *s) {
+    if (!s || s->n_tareas == 0 || !s->tabla) {
+        return;
+    }
+
+    int n = (int)s->n_tareas;
+    if (n > 64) {
+        return;
+    }
+    int encolada[64] = {0};
+    Tarea *cab = NULL;
+    Tarea *ult = NULL;
+    Tarea *actual = NULL;
+    int t = 0;
+    int terminadas = 0;
+    long cambios_ctx = 0;
+
+    while (terminadas < n) {
+        encolar_llegadas(s, encolada, t, &cab, &ult);
+
+        if (!actual && !cab) {
+            int prox = proxima_llegada(s, encolada);
+            if (prox > t) {
+                t = prox;
+            }
+            encolar_llegadas(s, encolada, t, &cab, &ult);
+        }
+
+        /* Mejor aspirante en cola de listos: menor prio_ef, desempate menor id */
+        Tarea *mejor = NULL;
+        int mejor_prio = 0;
+        for (Tarea *x = cab; x != NULL; x = x->sig_cola) {
+            int px = prioridad_efectiva(x);
+            if (!mejor || px < mejor_prio ||
+                (px == mejor_prio && x->id < mejor->id)) {
+                mejor = x;
+                mejor_prio = px;
+            }
+        }
+
+        if (!actual && mejor) {
+            cola_sacar(&cab, &ult, mejor);
+            actual = mejor;
+            cambios_ctx++;
+        } else if (actual && mejor) {
+            int prio_actual = prioridad_efectiva(actual);
+            if (mejor_prio < prio_actual) {
+                cola_sacar(&cab, &ult, mejor);
+                cola_encolar(&cab, &ult, actual);
+                actual = mejor;
+                cambios_ctx++;
+            }
+        }
+
+        t++;
+        if (actual) {
+            actual->restante--;
+        }
+        for (Tarea *x = cab; x != NULL; x = x->sig_cola) {
+            x->espera++;
+        }
+        if (actual && actual->restante == 0) {
+            actual->fin = t;
+            actual = NULL;
+            terminadas++;
+        }
+    }
+
+    double suma_espera = 0.0;
+    long espera_max = 0;
+    for (Tarea *x = s->tabla; x != NULL; x = x->sig_tabla) {
+        suma_espera += (double)x->espera;
+        if ((long)x->espera > espera_max) {
+            espera_max = (long)x->espera;
+        }
+    }
+
+    traza_emitir_num("PRIO", "cambios_ctx", cambios_ctx);
+    traza_emitir_real("PRIO", "espera_prom", suma_espera / (double)n);
+    traza_emitir_num("PRIO", "espera_max", espera_max);
 }

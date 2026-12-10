@@ -183,8 +183,8 @@ Libro (3 marcos) -> FIFO = 15 (esperado: 15)
 Libro (3 marcos) -> LRU  = 12 (esperado: 12)
 Libro (3 marcos) -> OPT  = 9 (esperado: 9)
 
-Con 3 y 4 marcos: 11 fallos
-Anomalia? No, porque mi semilla 1113781750 no presenta anomalia de Belandi
+Con 5 y 6 marcos: 11 fallos
+Anomalia? No, porque mi semilla 1113781750 no presenta anomalia de Belady
 
 
 ---
@@ -193,7 +193,7 @@ Anomalia? No, porque mi semilla 1113781750 no presenta anomalia de Belandi
 
 - Fallos con mis marcos (FIFO): 11 con 5 marcos
 - Fallos con un marco más (FIFO):11 con 6 marcos
-- ¿Apareció la anomalía? = No (1 no es mayor a 11)
+- ¿Apareció la anomalía? = No (11 no es mayor a 11)
 - Por que FIFO puede empeorar con mas marcos y LRU no: 
 FIFO puede empeorar con mas marcos porque FIFO es un algoritmo no apliadizo (non-stack algorithm).
 Al basarse estrictamente en el orden cronológico de llegada, un aumento en la cantidad de marcos puede provocar
@@ -227,7 +227,29 @@ a su estado inicial sin alterar sig_tabla
 
 ```
 corrida  1:
+Modulo 5: 10 corridas de la telemetria
+       su semilla: 4 sensores x 813 lecturas
+       suma correcta: 8131320312   elementos: 3252
+.  MAL 10 sumas distintas en 10 corridas -> la carrera sigue viva
+         8086319761
+         8104319986
+         8123320751
+         8126320167
+         8129320092
+         8145320490
+         8147320053
+         8169320179
+         8172320289
+         8178320102
+
 corrida  2:
+Orden: T1,T3,T4,T6,T5,T7,T2
+Espera promedio: 114 / 7 = 16.29 | Retorno promedio: 185 / 7 = 26.43
+¿Hubo CPU ociosa en tu semilla? 
+R//- No, porque T1 llega en t = 0 y las demás llegan antes de t = 17
+
+(pero el código sí implementa el salto de CPU ociosa porque las semillas 
+de mis compañeros y la de sustentación sí pueden tener hueco inicial)
 ...
 corrida 10:
 suma correcta según MI_SEMILLA.txt:
