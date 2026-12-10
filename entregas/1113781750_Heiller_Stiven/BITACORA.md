@@ -11,14 +11,6 @@
 > Si usó inteligencia artificial, dígalo: para qué, y qué tuvo que corregirle.
 > Eso no resta un punto.
 
->Hemos utilizado la IA como el orquestador para distribuir los ejercicios a
->cada integrante,dar las instrucciones del orden que debemos leer los
->documetos, verificar la metodolog[ia y que el ejercicio de cad uno no se 
->sobraponga o interfiera con el proceso de otro companero, organizo folders
->para que cada uno hiciera su parte y tuviera las instrucciones explicadas
->segun su parte correspondiente.
-
->En lo personal tambien estoy utilizando gemini para la resolucion de errores
 
 ---
 ## 0. Línea base y datos de semilla Heiller 
@@ -116,7 +108,10 @@ No sirve "usé una lista enlazada": sirve "usé X en vez de Y porque Z".
 **Decisión:** Usar arreglos  de tamano 16 en mem_reemplazo en memoria.c en vez de tama;o fijo,
 porque mem_melody llama a marcos +1 y as[i nunca hay desbordamiento
 **Alternativa descartada:**
+Usar arreglos de tamaño fijo 8 (CNT_MAX_MARCOS) o usar malloc.
 **Por qué:**
+Porque en Belady se prueba con marcos + 1 y con tamaño 8 se podía desbordar, mientras que 
+con 16 alcanza seguro sin complicarse con memoria dinámica.
 
 ### 1.2
 **Decisión:** 
@@ -129,9 +124,12 @@ Porque copiar rompe el variante estructural y recorrer desde cabezza desperdicia
 con quantum 2
 
 ### 1.3
-**Decisión:**
-**Alternativa descartada:**
-**Por qué:**
+**Decisión:** Calcular la prioridad efectiva al momento en una función aparte, sin cambiar el campo original `t->prioridad`.
+**Alternativa descartada:** Restarle directamente al valor `t->prioridad` guardado en cada tarea.
+**Por qué:** Porque si modifico `t->prioridad` el cambio se queda fijo para siempre, dañando 
+el cálculo real del envejecimiento y dejando sucia la tarea.
+
+
 
 ---
 
@@ -141,9 +139,39 @@ Por qué las llegadas entran a la cola antes que la tarea expropiada, y qué
 pasa con los números si se invierte. **Con el ejemplo de su propia semilla**:
 señale las dos tareas concretas cuyo orden cambia.
 
-- Valor que cambia si se invierte:
-- Valor que **no** cambia, y por qué:
-- El caso concreto en mi semilla:
+- Valor que cambia si se invierte: Cambia `RR|espera_prom` (en mi semilla da `32.00`), 
+porque cambia el orden de la fila cuando una tarea llega al mismo tiempo que otra sale.
+
+- Valor que **no** cambia, y por qué: No cambia `RR|cambios_ctx` (`37`), porque cada tarea 
+igual necesita la misma cantidad de turnos de quantum 2 para acabar su ráfaga, sin importar quién pase antes.
+
+- El caso concreto en mi semilla: En `t = 2` llega `T2` justo cuando a `T1` se le acaba su primer 
+quantum (`0` a `2`). Como entran primero las llegadas, la cola queda `[T2, T1]` y pasa `T2`; 
+si se invirtiera quedaría `[T1, T2]` y repetiría `T1`.
+
+- TAREA 5.1 y 5.2 (SJF)
+Orden: T1,T3,T4,T6,T5,T7,T2
+Espera promedio: 114 / 7 = 16.29 | Retorno promedio: 185 / 7 = 26.43
+¿Hubo CPU ociosa en mi semilla?
+R//- No, porque T1 llega en t = 0 y las demás llegan antes de t = 17 
+(igual en el código sí dejé el salto de reloj por si otra semilla empieza después de 0).
+
+- TAREA 5.3 (Round Robin a mano)
+¿Hay un instante con llegada y expropiación a la vez? ¿Cuál?
+R//- Sí, pasa por primera vez en t = 2 cuando llega T2 y expropian a T1 (y vuelve a pasar en t = 6, t = 10 y t = 16).
+
+- TAREA 5.4 (Comprobación de Round Robin)
+Con quantum 1: 71 cambios. Con quantum 999: 7 cambios. ¿Tiene sentido?
+R//- Sí tiene sentido, con quantum 1 cambia en cada unidad de tiempo 
+(la suma de todas las ráfagas es 71) y con quantum 999 ninguna tarea se corta, así que pasan las 7 completas como en FCFS.
+
+TAREA 5.5 (Prioridades y envejecimiento)
+Con envejecimiento cada 5: espera_max = 42 (espera_prom = 21.57)
+Sin envejecimiento (1000000): espera_max = 42 (espera_prom = 21.43)
+¿Qué tarea se benefició?
+R//- Se beneficiaron las tareas de prioridad baja como T3 (su espera bajó de 38 a 16) 
+y T5 (bajó de 34 a 25) porque al esperar subieron de prioridad. El espera_max siguió en 42 
+porque T7 llega de última en t = 17 con id 7 y igual termina al final en t = 71.
 
 ---
 
@@ -252,7 +280,7 @@ R//- No, porque T1 llega en t = 0 y las demás llegan antes de t = 17
 de mis compañeros y la de sustentación sí pueden tener hueco inicial)
 ...
 corrida 10:
-suma correcta según MI_SEMILLA.txt:
+suma correcta según MI_SEMILLA.txt: 8131320312
 ```
 
 ### 5.2 El diagnóstico
@@ -262,52 +290,93 @@ que se pierda una lectura. Un diagrama o una tabla de entrelazado.
 *"Faltaba un mutex" no es un diagnóstico.*
 
 ```
-
-
+Sensor 1 lee pos = b->escritura (ej. pos 2) fuera del mutex
+Sensor 2 también lee pos = b->escritura (lee el mismo pos 2) antes de que Sensor 1 actualice
+Sensor 1 entra al mutex y escribe su dato en datos[2]
+Sensor 2 entra después y sobrescribe datos[2], perdiendo el dato del Sensor 1
 
 
 ```
 
 Por qué el **conteo** cuadraba mientras la **suma** no:
+Porque cada sensor igual sumaba +1 al semáforo LLENOS en todas sus vueltas (3252 veces), 
+entonces el consumidor leía la cantidad completa pero con datos pisados y repetidos.
+
 
 ### 5.3 El arreglo
 
 ```c
-
+op(VACIOS, -1);
+op(MUTEX, -1);
+int pos = b->escritura;
+b->datos[pos] = valor;
+b->escritura = (pos + 1) % cap;
+op(MUTEX, +1);
+op(LLENOS, +1);
 ```
 
 Qué descarté y por qué (espera activa, sleep, ampliar la sección crítica,
 serializar los productores):
 
+Descarté sleep porque solo esconde el fallo a veces, espera activa porque gasta CPU sin ser atómica, 
+y encerrar todo el bucle en un mutex porque quita el trabajo en paralelo de los sensores.
+
 ### 5.4 Las 10 sumas DESPUÉS
 
 ```
-corrida  1:
-...
-corrida 10:
+CNT|1113781750|IPC|suma|8131320312
+CNT|1113781750|IPC|suma|8131320312
+CNT|1113781750|IPC|suma|8131320312
+CNT|1113781750|IPC|suma|8131320312
+CNT|1113781750|IPC|suma|8131320312
+CNT|1113781750|IPC|suma|8131320312
+CNT|1113781750|IPC|suma|8131320312
+CNT|1113781750|IPC|suma|8131320312
+CNT|1113781750|IPC|suma|8131320312
+CNT|1113781750|IPC|suma|8131320312
+
 ```
 
 ---
 
 ## 6. Señales
 
-- Por qué `printf` no es async-signal-safe:
+- Por qué `printf` no es async-signal-safe: 
+Porque maneja buffers internos con bloqueos; si llega una señal a mitad de otro printf, 
+se puede trabar el proceso o dañar el texto.
+
 - Diferencia entre `signal` y `sigaction`, y por qué importa aquí:
+sigaction es el estándar confiable en Linux y mantiene el manejador activo siempre, 
+mientras signal cambia de comportamiento según el sistema.
+
 - La carrera entre comprobar la bandera y llamar a `pause()`: cuál es, y cómo
   la cerré:
+Si la señal llega justo después de revisar la bandera en el while y justo antes de pause(), 
+el programa no se entera y se queda dormido esperando otra señal. Se cierra bloqueando la señal 
+con sigprocmask y durmiendo de forma atómica con sigsuspend.
+
 
 ---
 
 ## 7. Uso de inteligencia artificial *(opcional, no resta puntos)*
 
 | Para qué la usé | Qué me dio | Qué tuve que corregirle |
-|---|---|---|
-|  |  |  |
+>Hemos utilizado la IA como el orquestador para distribuir los ejercicios a
+>cada integrante,dar las instrucciones del orden que debemos leer los
+>documetos, verificar la metodolog[ia y que el ejercicio de cada uno no se 
+>sobraponga o interfiera con el proceso de otro companero, organizo folders
+>para que cada uno hiciera su parte y tuviera las instrucciones explicadas
+>segun su parte correspondiente.
+>En lo personal tambien estoy utilizando gemini para la resolucion y explicacion  de errores, 
+>ex[licaci[on de ejercicios comentarios y verificacion del codigo para evitar fugas de memoria 
 
 ---
 
 ## 8. Lo que no alcancé a hacer
 
-Ser honesto aquí vale más que dejarlo en blanco. Un módulo declarado
-incompleto con el diagnóstico de por qué se califica mejor que un módulo
-que finge funcionar.
+Todos los módulos del proyecto (M1 a M6) están implementados, integrados y verificados sin errores ni fugas de memoria
+
+>Nota de entorno: 
+Al correr make pruebas dentro de una sesión con escritorio gráfico abierto en Debian VM, 
+la batería [6] cuenta 17 segmentos 0x00000000 creados por el servidor gráfico del escritorio 
+(MIT-SHM, nattch=2), no por centinela
