@@ -84,6 +84,7 @@ CNT|1026158102|IPC|suma|9014595308
 CNT|1026158102|IPC|suma|8949590192
 CNT|1026158102|IPC|suma|9031600395
 suma correcta según MI_SEMILLA.txt: 8941596684
+aciertos: 0 de 10
 ```
 
 ### 5.2 El diagnóstico
