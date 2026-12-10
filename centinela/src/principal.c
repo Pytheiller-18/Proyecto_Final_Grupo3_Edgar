@@ -71,8 +71,13 @@ static void instalar_senales(void) {
 
 /* El bucle del modo residente. */
 static void bucle_residente(Semilla *s, const char *ruta) {
+    fprintf(stderr, "centinela: listo\n");
     while (!cnt_terminar) {
         if (cnt_recargar) {
+            const char *log = getenv("CENTINELA_LOG");
+            if (log && !freopen(log,"a", stderr)) {
+                cnt_terminar = 1;
+            }
             Semilla nueva;
             if (cargar_semilla(ruta, &nueva) == CNT_OK) {
                 liberar_semilla(s);
