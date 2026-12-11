@@ -1,0 +1,69 @@
+jue 10 dic 2026 19:42:23 -05
+
+Nota: pruebas ejecutadas con unshare --ipc para no contar segmentos de otras aplicaciones del escritorio.
+
+==============================================================
+ PRUEBAS DE CAJA BLANCA  -  proyecto CENTINELA
+==============================================================
+
+[1] Modulo 2: la cola de listos no son copias
+  OK   1. encolar deja cabeza=T1 y ultimo=T3
+  OK   2. la cola ve los cambios hechos por la tabla (no son copias)
+  OK   3. la tabla ve los cambios hechos por la cola
+  OK   4. desencolar devuelve T1, T2, T3 en ese orden
+  OK   5. al vaciarse, cabeza y ultimo quedan en NULL
+
+  0 fallo(s)
+  [32mOK [0m invariante estructural
+
+[2] Modulo 1: codigos de salida ante semillas invalidas
+  [32mOK [0m archivo que no existe -> sale con 2
+  [32mOK [0m magic invalido -> sale con 3
+  [32mOK [0m checksum invalido -> sale con 5
+  [32mOK [0m archivo truncado -> sale con 6
+  [32mOK [0m semilla valida -> sale con 0
+
+[3] Traza: formato CNT|documento|modulo|clave|valor
+  [32mOK [0m 6 lineas con el formato correcto
+
+[4] Determinismo de los modulos de simulacion
+  [32mOK [0m CPU: dos corridas dan exactamente lo mismo
+
+[5] Modulo 5: 10 corridas de la telemetria
+       su semilla: 4 sensores x 894 lecturas
+       suma correcta: 8941596684   elementos: 3576
+  [32mOK [0m las 10 corridas dan la suma correcta (8941596684)
+
+[6] Modulo 5: limpieza de objetos IPC
+  [32mOK [0m no quedan segmentos ni semaforos huerfanos
+
+[7] Guiones de shell
+  [32mOK [0m shellcheck sin avisos de nivel warning o superior
+
+==============================================================
+ [32mTODAS LAS PRUEBAS PASARON[0m
+==============================================================
+
+valgrind --leak-check=full --error-exitcode=9 ./centinela centinela.dat --solo-cpu
+==4396== Memcheck, a memory error detector
+==4396== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.
+==4396== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info
+==4396== Command: ./centinela centinela.dat --solo-cpu
+==4396== 
+CNT|1026158102|SJF|orden|T1,T2,T6,T4,T5,T3
+CNT|1026158102|SJF|espera_prom|12.83
+CNT|1026158102|SJF|retorno_prom|21.67
+CNT|1026158102|RR|cambios_ctx|13
+CNT|1026158102|RR|espera_prom|23.50
+CNT|1026158102|PRIO|cambios_ctx|8
+CNT|1026158102|PRIO|espera_prom|23.17
+CNT|1026158102|PRIO|espera_max|38
+==4396== 
+==4396== HEAP SUMMARY:
+==4396==     in use at exit: 0 bytes in 0 blocks
+==4396==   total heap usage: 12 allocs, 12 frees, 13,561 bytes allocated
+==4396== 
+==4396== All heap blocks were freed -- no leaks are possible
+==4396== 
+==4396== For lists of detected and suppressed errors, rerun with: -s
+==4396== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
