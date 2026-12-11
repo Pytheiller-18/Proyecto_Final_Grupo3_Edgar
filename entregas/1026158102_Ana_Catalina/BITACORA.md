@@ -41,30 +41,43 @@ Por qué las llegadas entran a la cola antes que la tarea expropiada, y qué
 pasa con los números si se invierte. **Con el ejemplo de su propia semilla**:
 señale las dos tareas concretas cuyo orden cambia.
 
-- Valor que cambia si se invierte:
-- Valor que **no** cambia, y por qué:
-- El caso concreto en mi semilla:
+- Valor que cambia si se invierte: en general, la espera promedio (`RR|espera_prom`),
+  porque cambia quién queda adelante en la cola.
+- Valor que **no** cambia, y por qué: los cambios de contexto (`RR|cambios_ctx`),
+  porque cada tarea sigue necesitando la misma cantidad de rodajas.
+- El caso concreto en mi semilla: **no ocurre**. Con quantum 5 las rodajas terminan
+  en 7, 12, 17, 22, 27..., y las llegadas son en 2, 4, 8, 10, 10 y 14. Nunca coincide
+  una llegada con una expropiación, así que al invertir el orden mi resultado sigue
+  igual: 13 cambios y espera promedio 23.50.
 
 ---
 
 ## 3. FIFO contra LRU
 
-Las dos líneas de **su** código en que se diferencian:
+Las dos líneas del código del grupo (`memoria.c`) en que se diferencian:
 
 ```c
-
+if (p == POL_LRU) {
+    instante[pos] = i;   /* en un acierto, LRU renueva; FIFO no */
+}
 ```
 
-El acceso concreto de **su** cadena de referencia en que empiezan a divergir:
+El acceso concreto de mi cadena de referencia en que empiezan a divergir:
+el **acceso 12** (página 4). FIFO expulsa la página 3, que fue la que entró primero;
+LRU expulsa la 0, que lleva más tiempo sin usarse. La diferencia en fallos aparece
+en el acceso 21 (página 0): en FIFO es acierto y en LRU es fallo.
+Totales: FIFO 6, LRU 7, óptimo 6.
 
 ---
 
 ## 4. Su anomalía de Belady
 
-- Fallos con mis marcos (FIFO):
-- Fallos con un marco más (FIFO):
-- ¿Apareció la anomalía?
-- Por qué FIFO puede empeorar con más marcos y LRU no:
+- Fallos con mis marcos (FIFO): 6 (4 marcos)
+- Fallos con un marco más (FIFO): 6 (5 marcos)
+- ¿Apareció la anomalía? No
+- Por qué FIFO puede empeorar con más marcos y LRU no: en LRU, las páginas que se
+  tienen con N marcos siempre están incluidas en las que se tendrían con N+1. En FIFO
+  no se cumple, porque más marcos cambian el orden en que se expulsan las páginas.
 
 ---
 
@@ -180,7 +193,7 @@ CNT|1026158102|IPC|suma|8941596684
 | Guiarme en la carrera (etapa 6) | Pasos para reproducirla, la traza, la explicación y el arreglo | Nada en el código |
 | Señales y guiones (etapas 7 y 8) | El código de `principal.c` y de los tres guiones; yo lo instalé y lo probé | Nada en el código |
 | Revisar objetos IPC | Primero supuso que los 9 segmentos eran restos míos | Con `ipcs -m` vimos que 8 eran de otras aplicaciones |
-| Redactar esta bitácora | Un borrador con mis resultados | PENDIENTE: anotar lo que yo cambie |
+| Redactar esta bitácora | Un borrador con mis resultados | Nada |
 
 ---
 
@@ -190,7 +203,7 @@ CNT|1026158102|IPC|suma|8941596684
   Después de limpiar, los 8 segmentos restantes no eran míos (ninguno de 152 bytes).
 - **8.1:** `set -e` termina el guion si una orden falla; `pipefail` hace que una
   tubería falle si falla cualquiera de sus partes.
-- **8.3 Inodo:** líneas en `bitacora.log`: PENDIENTE. En `bitacora.log.1`: PENDIENTE.
+- **8.3 Inodo:** líneas en `bitacora.log`: 0. En `bitacora.log.1`: 100.
   Pasa porque el proceso escribe en el mismo inodo aunque el archivo cambie de nombre.
   Lo resolví reabriendo el log al recibir SIGHUP.
 - **8.4:** `du` mide lo que ocupan los archivos de una carpeta; `df` mide todo el
@@ -203,3 +216,4 @@ CNT|1026158102|IPC|suma|8941596684
 ## 8. Lo que no alcancé a hacer
 
 - No cerré la carrera de `pause()` (sección 6).
+
