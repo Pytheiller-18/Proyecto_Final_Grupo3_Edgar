@@ -2,7 +2,7 @@
 
 **Estudiante:** Heiller Stiven Tamayo
 **Documento:** 1113781750
-**Fecha de entrega:*16 Diciembre 2026*
+**Fecha de entrega:**
 
 > Esta bitácora es requisito para presentarse a la sustentación. No es un
 > informe de actividades: es donde usted demuestra que entendió el sistema,
@@ -96,8 +96,7 @@ gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude -g -O0 -o pruebas/prueba_invaria
 make: *** [Makefile:41: pruebas] Error 1
 
 
-- Disco (mi semilla 1113781750, cabezal 157): FCFS = 450, SSTF = 153, SCAN = 316.
-- Cuota y cron: cuota = 2752 KB, periodo cron = cada 9 minutos (9 no divide a 60).
+
 ---
 
 ## 1. Decisiones de diseño
@@ -106,8 +105,8 @@ Tres decisiones que usted tomó, con la alternativa que descartó y el motivo.
 No sirve "usé una lista enlazada": sirve "usé X en vez de Y porque Z".
 
 ### 1.1
-**Decisión:** Usar arreglos  de tamano 16 en mem_reemplazo en memoria.c en vez de tamano fijo,
-porque mem_melody llama a marcos +1 y asi nunca hay desbordamiento
+**Decisión:** Usar arreglos  de tamano 16 en mem_reemplazo en memoria.c en vez de tama;o fijo,
+porque mem_melody llama a marcos +1 y as[i nunca hay desbordamiento
 **Alternativa descartada:**
 Usar arreglos de tamaño fijo 8 (CNT_MAX_MARCOS) o usar malloc.
 **Por qué:**
@@ -121,7 +120,7 @@ un puntero *ultimo para insertar en 𝑂(1)
 **Alternativa descartada:** 
 Copiar las estructuras Tarea a un arreglo auxiliar o recorrer la lista desde *cabeza en cada cola_encolar (O(n))
 **Por qué:**
-Porque copiar rompe el invariante estructural y recorrer desde cabeza desperdicia cientos de recorridos innecesarios
+Porque copiar rompe el variante estructural y recorrer desde cabezza desperdicia cientos derecorridos innecesarios
 con quantum 2
 
 ### 1.3
@@ -271,6 +270,15 @@ Modulo 5: 10 corridas de la telemetria
          8172320289
          8178320102
 
+corrida  2:
+Orden: T1,T3,T4,T6,T5,T7,T2
+Espera promedio: 114 / 7 = 16.29 | Retorno promedio: 185 / 7 = 26.43
+¿Hubo CPU ociosa en tu semilla? 
+R//- No, porque T1 llega en t = 0 y las demás llegan antes de t = 17
+
+(pero el código sí implementa el salto de CPU ociosa porque las semillas 
+de mis compañeros y la de sustentación sí pueden tener hueco inicial)
+...
 corrida 10:
 suma correcta según MI_SEMILLA.txt: 8131320312
 ```
@@ -352,7 +360,7 @@ con sigprocmask y durmiendo de forma atómica con sigsuspend.
 
 ## 7. Uso de inteligencia artificial *(opcional, no resta puntos)*
 
->| Para qué la usé | Qué me dio | Qué tuve que corregirle |
+| Para qué la usé | Qué me dio | Qué tuve que corregirle |
 >Hemos utilizado la IA como el orquestador para distribuir los ejercicios a
 >cada integrante,dar las instrucciones del orden que debemos leer los
 >documetos, verificar la metodolog[ia y que el ejercicio de cada uno no se 
