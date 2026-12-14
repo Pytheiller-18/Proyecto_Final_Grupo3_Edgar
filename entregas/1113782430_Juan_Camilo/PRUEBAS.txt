@@ -1,0 +1,69 @@
+dom 13 dic 2026 19:47:14 -05
+
+==============================================================
+ PRUEBAS DE CAJA BLANCA  -  proyecto CENTINELA
+==============================================================
+
+[1] Modulo 2: la cola de listos no son copias
+  OK   1. encolar deja cabeza=T1 y ultimo=T3
+  OK   2. la cola ve los cambios hechos por la tabla (no son copias)
+  OK   3. la tabla ve los cambios hechos por la cola
+  OK   4. desencolar devuelve T1, T2, T3 en ese orden
+  OK   5. al vaciarse, cabeza y ultimo quedan en NULL
+
+  0 fallo(s)
+  [32mOK [0m invariante estructural
+
+[2] Modulo 1: codigos de salida ante semillas invalidas
+  [32mOK [0m archivo que no existe -> sale con 2
+  [32mOK [0m magic invalido -> sale con 3
+  [32mOK [0m checksum invalido -> sale con 5
+  [32mOK [0m archivo truncado -> sale con 6
+  [32mOK [0m semilla valida -> sale con 0
+
+[3] Traza: formato CNT|documento|modulo|clave|valor
+  [32mOK [0m 6 lineas con el formato correcto
+
+[4] Determinismo de los modulos de simulacion
+  [32mOK [0m CPU: dos corridas dan exactamente lo mismo
+
+[5] Modulo 5: 10 corridas de la telemetria
+       su semilla: 5 sensores x 478 lecturas
+       suma correcta: 7170570015   elementos: 2390
+  [32mOK [0m las 10 corridas dan la suma correcta (7170570015)
+
+[6] Modulo 5: limpieza de objetos IPC
+  [31mMAL[0m quedaron 14 segmento(s) y 0 arreglo(s) de semaforos sin liberar
+         limpielos con: ipcs -m | awk '$1=="0x00000000"{print $2}' | xargs -r -n1 ipcrm -m
+
+[7] Guiones de shell
+  [32mOK [0m shellcheck sin avisos de nivel warning o superior
+
+==============================================================
+ [31m1 PRUEBA(S) FALLARON[0m
+==============================================================
+make: *** [Makefile:41: pruebas] Error 1
+
+valgrind --leak-check=full --error-exitcode=9 ./centinela centinela.dat --solo-cpu
+==18827== Memcheck, a memory error detector
+==18827== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.
+==18827== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info
+==18827== Command: ./centinela centinela.dat --solo-cpu
+==18827== 
+CNT|1113782430|SJF|orden|T1,T3,T5,T2,T4
+CNT|1113782430|SJF|espera_prom|11.00
+CNT|1113782430|SJF|retorno_prom|19.00
+CNT|1113782430|RR|cambios_ctx|10
+CNT|1113782430|RR|espera_prom|17.20
+CNT|1113782430|PRIO|cambios_ctx|9
+CNT|1113782430|PRIO|espera_prom|16.00
+CNT|1113782430|PRIO|espera_max|23
+==18827== 
+==18827== HEAP SUMMARY:
+==18827==     in use at exit: 0 bytes in 0 blocks
+==18827==   total heap usage: 11 allocs, 11 frees, 13,513 bytes allocated
+==18827== 
+==18827== All heap blocks were freed -- no leaks are possible
+==18827== 
+==18827== For lists of detected and suppressed errors, rerun with: -s
+==18827== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
