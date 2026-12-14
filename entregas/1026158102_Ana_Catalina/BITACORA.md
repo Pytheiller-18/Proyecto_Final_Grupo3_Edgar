@@ -2,7 +2,7 @@
 
 **Estudiante:** Ana Catalina Salazar Romero
 **Documento:** 1026158102
-**Fecha de entrega:**
+**Fecha de entrega:*miércoles 16 de diciembre de 2026*
 
 > Esta bitácora es requisito para presentarse a la sustentación. No es un
 > informe de actividades: es donde usted demuestra que entendió el sistema,
@@ -199,8 +199,8 @@ CNT|1026158102|IPC|suma|8941596684
 
 ## Registro de tareas (etapas 6 a 8)
 
-- **6.5 IPC:** de las pruebas interrumpidas quedó memoria y semáforos sin borrar.
-  Después de limpiar, los 8 segmentos restantes no eran míos (ninguno de 152 bytes).
+- **6.5 IPC:** Durante las pruebas interrumpidas quedaron segmentos míos, que borré con ipcrm.
+  Después de limpiar, los 8 segmentos restantes no eran 152 bytes.
 - **8.1:** `set -e` termina el guion si una orden falla; `pipefail` hace que una
   tubería falle si falla cualquiera de sus partes.
 - **8.3 Inodo:** líneas en `bitacora.log`: 0. En `bitacora.log.1`: 100.
@@ -216,4 +216,6 @@ CNT|1026158102|IPC|suma|8941596684
 ## 8. Lo que no alcancé a hacer
 
 - No cerré la carrera de `pause()` (sección 6).
+---
+9.3 Ensayo en máquina limpia: cloné el repositorio en una carpeta nueva y compilé sin avisos. Con las tres semillas del grupo la traza dio los valores esperados y pasaron las 7 pruebas (con unshare --ipc por los segmentos del escritorio). Las semillas corruptas salieron con código 5. No faltó ningún paquete.
 
