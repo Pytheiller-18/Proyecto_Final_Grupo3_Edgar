@@ -182,6 +182,34 @@ CNT|1026158102|IPC|suma|8941596684
   entre las dos cosas, el programa se duerme sin atenderla. **No la cerré.** La
   solución es bloquear las señales con `sigprocmask` y esperar con `sigsuspend`,
   que desbloquea y duerme en un solo paso.
+- La carrera entre comprobar la bandera y llamar a pause(): Dónde está. En bucle_residente, el programa primero revisa las banderas (cnt_recargar, cnt_volcar, cnt_terminar) y después llama a pause(). Son dos pasos separados, y entre ellos hay un hueco en el que puede llegar una señal.
+
+Entrelazado concreto (el proceso principal frente al núcleo entregando SIGUSR1):
+tiempo   Proceso principal                    Señal
+t1       if (cnt_volcar) -> es 0, no hace nada
+t2                                            llega SIGUSR1: el manejador pone cnt_volcar = 1
+t3       pause()  -> se duerme
+t4       ...duerme esperando una señal que ya pasó
+
+La bandera quedó levantada, pero el proceso ya la había revisado y ahora duerme. El volcado no se atiende hasta que llegue otra señal cualquiera.
+
+Qué consecuencia tendría en CENTINELA. Si la señal perdida es SIGTERM, el servicio no termina. centinela.sh parar espera 10 s, ve que el proceso sigue vivo y manda SIGKILL, que no se puede capturar: queda un "apagado sucio", sin pasar por liberar_semilla ni por el cierre de la traza. Es un fallo que casi nunca ocurre, porque la ventana es de microsegundos, pero ocurre.
+
+Por qué es la misma clase de error que la etapa 6. En la etapa 6, leer escritura y usarla eran dos pasos, y otro proceso se colaba en medio. Aquí comprobar la bandera y dormirse son dos pasos, y la señal se cuela en medio. En ambos casos hay que hacer los dos pasos de forma atómica.
+
+Cómo se cierra. Con sigprocmask y sigsuspend:
+
+Antes del bucle, sigprocmask(SIG_BLOCK, ...) bloquea HUP, USR1 y TERM.
+Con las señales bloqueadas, revisar las banderas es seguro: si llega una señal mientras tanto, queda pendiente y no corre el manejador.
+Si no hay nada que atender, sigsuspend(&vacia) instala una máscara vacía y duerme, en una sola operación atómica. Si había una señal pendiente, se entrega en ese momento, el manejador corre y sigsuspend retorna.
+
+Por qué ninguna de las dos piezas sirve sola:
+
+pause() solo: no puede desbloquear y dormir a la vez, así que el hueco sigue ahí.
+sigprocmask más pause(): si las señales siguen bloqueadas, pause() nunca despertaría. Si las desbloqueas justo antes de pause(), reabres el mismo hueco.
+sigsuspend hace justo lo que falta: desbloquear y dormir sin que haya un instante entre las dos cosas.
+
+Estado en mi código. No la cerré: mi bucle usa pause(). Es el hueco que identifiqué y expliqué. Cerrarlo es un cambio de pocas líneas (bloquear las tres señales antes del while, reemplazar pause() por sigsuspend(&vacia) y desbloquear al salir), pero decidí no tocar el código sin poder volver a pasar todas las pruebas.
 - Prueba: sobrevivió a HUP y USR1 y terminó con TERM.
 
 ---
