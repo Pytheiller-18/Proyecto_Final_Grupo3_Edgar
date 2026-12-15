@@ -2,7 +2,7 @@
 
 **Estudiante:Juan Camilo Echavarria Tabares**
 **Documento:1113782430**
-**Fecha de entrega:**
+**Fecha de entrega:** 16/12/2026
 
 > Esta bitácora es requisito para presentarse a la sustentación. No es un
 > informe de actividades: es donde usted demuestra que entendió el sistema,
@@ -73,7 +73,7 @@ El análisis de los meta datos se realizo usando modelos de inteligencia artific
 
 - Los primeros 4 bytes en hexadecimal: **43 4e 54 4c**
  - Tamaño del archivo: **125 bytes**
-- Cuadra con **44 + n_tareas×8 + n_ref + n_disco×2**?  Si ya que 44 + 5×8 + 19 + 11×2
+- Cuadra con **44 + n_tareas×8 + n_ref + n_disco×2**?  Si ya que 44 + 5×8 + 19 + 11×2=125
    Estos valores se obtienen de la segunda fila 
 
 | 05 00   | 04 00  | 13 00 | 0b 00  | be 00   | d9 00    | 20 09  00 00 |
@@ -121,7 +121,7 @@ Antes de interpretar el cuerpo, **cargar_semilla** lo valida. Primero calcula cu
 cuerpo del archivo y armé la tabla de procesos como una **lista enlazada**: cada tarea es un nodo reservado con `malloc` y enlazado por`sig_tabla`, en el mismo orden en que aparece en el archivo (T1 a T5). Cada tarea se lee campo por campo (id, llegada, ráfaga, prioridad, afinidad y el byte de relleno) y no con un solo `fread` sobre la struct, por el relleno que inserta el compilador (Tarea 1.2). Al crear cada nodo inicializo `restante` con la ráfaga, `espera` en 0, `fin` en -1 y los dos enlaces en `NULL`.Después leo la cadena de referencia (19 valores) y las peticiones de disco
 (11 valores) en sus arreglos.
 
-Para verificarlo imprimí temporalmente el recorrido de la tabla por `stderr` y lo comparé con `MI_SEMILLA.txt`: las 5 tareas, la cadena y las peticiones coinciden. Después borré ese código, porque la salida oficial debe ir por`traza_emitir`.
+Para verificarlo se imprimio temporalmente el recorrido de la tabla por `stderr` y se comparo con `MI_SEMILLA.txt`: las 5 tareas, la cadena y las peticiones coinciden. Después se borró ese código, ya que la salida oficial debe ir por`traza_emitir`.
 
 ![Tablas Procesos Error](img/T1.6-VerificarTabla.png)
 
@@ -232,7 +232,16 @@ mayor daría 40. Así comprobé que la regla realmente se aplica.
 
 ![](img/T2.3-PruebaSSTF.png)
 
-Tarea 2.4 - 
+ **Tarea 2.4 - SCAN y comparación**
+
+**Mis tres totales:** FCFS = 1010, SSTF = 203, SCAN = 400.
+
+SCAN implementa la variante de la especificación: el cabezal baja primero hasta el cilindro 0 (aunque no haya petición allí), invierte y sube hasta la petición pendiente más alta. Por eso el total es `cabeza` más la mayor petición por encima del cabezal: 190 + 210 = 400. Lo verifiqué con el caso del libro (236) y con dos bordes: sin peticiones por encima (50) y sin peticiones
+por debajo (40).
+
+**¿Cuál ganó en mi semilla?** 
+SSTF (203), seguido de SCAN (400) y por último FCFS (1010). En este caso se esperaba que FCFS tuviera el peor rendimiento, pero no una diferencia tan grande entre SSTF y SCAN. SSTF gana en movimiento total, ya que en la cola hay un grupo de peticiones agrupado (201 y 210 arriba, y el resto abajo) y lo recorre sin volver atrás. 
+SCAN se encarga de realizar un descenso hasta 0, aunque la petición más baja sea 27. Por lo cual SCAN garantiza que ninguna petición espere indefinidamente, mientras que SSTF puede dejar sin atender (inanición) a una petición lejana si siguen llegando otras más cercanas.
 
 ## 2. El orden del Round Robin
 
@@ -240,30 +249,40 @@ Por qué las llegadas entran a la cola antes que la tarea expropiada, y qué
 pasa con los números si se invierte. **Con el ejemplo de su propia semilla**:
 señale las dos tareas concretas cuyo orden cambia.
 
-- Valor que cambia si se invierte:
-- Valor que **no** cambia, y por qué:
-- El caso concreto en mi semilla:
+- Valor que cambia si se invierte: (espera_prom ).en una ejecución normal el resultado es  17.20,
+  con el orden invertido cambia a 16.80.
+
+- Valor que **no** cambia, y por qué:  (cambios_ctx) (10 en ambos casos). Cada tarea recibe la CPU tantas veces como turnos necesita (ráfaga  dividida entre el quantum, redondeada hacia arriba: 3+2+1+3+1 = 10).  Eso no depende del orden de la cola.
+
+- El caso concreto en mi semilla: T1 y T4. En t=7 se acaba el turno de T1 y justo en ese instante llega T4. Mi código mete primero a T4 (cola: T2, T3, T4, T1). Al invertir, T1 pasa por delante de T4, y también por delante de T2 y T3, que ya estaban esperando. Por eso la espera de T1
+  baja de 25 a 12, mientras que las de T2, T3 y T5 suben, y el promedio queda en 16.80.
+
+
+![Mi código: cambios_ctx 10, espera_prom 17.20](img/RR-correcto.png)
+![Orden invertido (copia en /tmp/inversion): cambios_ctx 10, espera_prom 16.80](img/RR-invertido.png)
 
 ---
-
 ## 3. FIFO contra LRU
 
 Las dos líneas de **su** código en que se diferencian:
 
 ```c
-
+if (p == POL_LRU) {
+    instante[pos] = i;
 ```
-
 El acceso concreto de **su** cadena de referencia en que empiezan a divergir:
 
----
+El acceso concreto en que empiezan a divergir: el acceso 9 de mi cadena (página 7). En el acceso 8 la página 1 fue un acierto; LRU la renovó y FIFO no. En el acceso 9 hay fallo con los marcos llenos: FIFO expulsa la página 1 (la que entró primero) y LRU expulsa la página 5 (la que lleva más tiempo sin usarse).
 
+
+---
 ## 4. Su anomalía de Belady
 
-- Fallos con mis marcos (FIFO):
-- Fallos con un marco más (FIFO):
-- ¿Apareció la anomalía?
-- Por qué FIFO puede empeorar con más marcos y LRU no:
+- Fallos con mis marcos (FIFO): 13 (4 marcos)
+- Fallos con un marco más (FIFO): 13 (4 marcos)
+- ¿Apareció la anomalía? : No
+- Por qué FIFO puede empeorar con más marcos y LRU no: FIFO siempre descarta el registro mas antiguo en memoria, al agregar un marco cambia el orden de  salida, y puede descartar una que iba a ser requerida, por lo cual en ciertas cadenas de eventos mas marcos  generan mas fallas. LRU elimina la pagina que tiene mas tiempo sin ser usada,con un marco más guarda las mismas páginas que con un marco menos, y una más, así que lo que antes cabía
+  sigue cabiendo y los fallos nunca aumentan 
 
 ---
 
@@ -272,62 +291,90 @@ El acceso concreto de **su** cadena de referencia en que empiezan a divergir:
 ### 5.1 Reproducción — las 10 sumas ANTES de arreglar
 
 ```
-corrida  1:
-corrida  2:
-...
-corrida 10:
-suma correcta según MI_SEMILLA.txt:
+CNT|1113782430|IPC|suma|7347570645
+CNT|1113782430|IPC|suma|7039570860
+CNT|1113782430|IPC|suma|7119570608
+CNT|1113782430|IPC|suma|7110570769
+CNT|1113782430|IPC|suma|7144570677
+CNT|1113782430|IPC|suma|7257571009
+CNT|1113782430|IPC|suma|7197570839
+CNT|1113782430|IPC|suma|6813571128
+CNT|1113782430|IPC|suma|7135570776
+CNT|1113782430|IPC|suma|7051571710
+
+
+suma correcta según MI_SEMILLA.txt: 7170570015
 ```
 
 ### 5.2 El diagnóstico
 
-Qué dos instrucciones, de qué dos procesos, en qué orden se intercalan para
-que se pierda una lectura. Un diagrama o una tabla de entrelazado.
-*"Faltaba un mutex" no es un diagnóstico.*
+
+``` c
+
+    op(VACIOS, -1);
+    int pos = b->escritura;     /* línea 103: lee la posición ANTES del mutex */
+    op(MUTEX, -1);
+    b->datos[pos] = valor;
+    b->escritura = (pos + 1) % cap;
+    op(MUTEX, +1);
 
 ```
 
-
-
-
-```
-
-Por qué el **conteo** cuadraba mientras la **suma** no:
+Cada proceso revisa primero la posición donde va a escribir (`b->escritura`). Como esta lectura se hace **antes** de entrar al mutex, dos procesos pueden leer el mismo índice antes de que alguno lo actualice. Por ejemplo, si el proceso A y el proceso B leen la posición 3 al mismo tiempo, A entra primero y escribe su dato, pero luego B entra y escribe en esa misma posición 3, sobrescribiendo el valor de A. Como resultado, el dato de A se pierde, queda solo el de B y el puntero de escritura avanza una sola vez en lugar de dos.
 
 ### 5.3 El arreglo
-
+"Para solucionarlo, se limita el acceso moviendo la lectura de la posición dentro del mutex. Ahora el proceso debe pedir primero el mutex y solo cuando lo obtiene lee la posición, escribe su dato y la actualiza. Mientras tanto, el siguiente proceso queda obligado a esperar afuera; cuando el primero termina y libera el mutex, el siguiente entra, lee la nueva posición ya actualizada y así se evita sobrescribir un dato existente."
 ```c
-
+op(VACIOS, -1);
+op(MUTEX, -1);
+int pos = b->escritura;      /* ahora se lee DENTRO de la sección crítica */
+b->datos[pos] = valor;
+b->escritura = (pos + 1) % cap;
+op(MUTEX, +1);
+op(LLENOS, +1);
 ```
 
 Qué descarté y por qué (espera activa, sleep, ampliar la sección crítica,
 serializar los productores):
+- **Espera activa:** aumenta el consumo de CPU y no garantiza que los dos procesos no lean la misma posición
+- **Usar (sleep) - pausa:** solo reduce la probabilidad de que dos procesos hagan la lectura 
+- *`sleep`:* solo reduce la probabilidad y depende de la máquina; la carrera queda tapada, no arreglada.
+- **Ampliar la sección crítica:** tomar el mutex antes de vacios produce interbloqueo, porque el productor retiene el mutex esperando un hueco y el agregador necesita ese mutex para liberarlo.
+- **Serializar a los productores con un semáforo global**: es adecuado, pero elimina el paralelismo entre sensores; el mutex ya protege solo los pocos instantes que lo requieren.
 
 ### 5.4 Las 10 sumas DESPUÉS
 
 ```
-corrida  1:
-...
-corrida 10:
+CNT|1113782430|IPC|suma|7170570015
+CNT|1113782430|IPC|suma|7170570015
+CNT|1113782430|IPC|suma|7170570015
+CNT|1113782430|IPC|suma|7170570015
+CNT|1113782430|IPC|suma|7170570015
+CNT|1113782430|IPC|suma|7170570015
+CNT|1113782430|IPC|suma|7170570015
+CNT|1113782430|IPC|suma|7170570015
+CNT|1113782430|IPC|suma|7170570015
+CNT|1113782430|IPC|suma|7170570015
 ```
 
 ---
-
 ## 6. Señales
 
-- Por qué `printf` no es async-signal-safe:
-- Diferencia entre `signal` y `sigaction`, y por qué importa aquí:
-- La carrera entre comprobar la bandera y llamar a `pause()`: cuál es, y cómo
-  la cerré:
+- Por qué `printf` no es async-signal-safe: `printf` usa un búfer interno  y un candado. Si la señal llega justo cuando el programa está dentro de un `printf` (o un `malloc`) y el controlador vuelve a llamar a `printf`, la segunda llamada toca ese mismo búfer a medias, o espera un candado que nunca se libera porque el código interrumpido no puede continuar. Lo cual resulta texto corrupto o programa colgado. Por eso los controladores  solo ponen una bandera en 1 y el bucle principal hace el trabajo.
 
+- Diferencia entre `signal` y `sigaction`, y por qué importa aquí:  con `signal` el comportamiento depende del sistema (en versiones antiguas el  controlador vuelve al valor por defecto tras la primera señal, y no se sabe si bloquea la misma señal durante el }controlador). Con `sigaction` todo el proceso es mas claro, el controlador queda instalado y se define manualmente qué señales se bloquean mientras corre. Aquí importa porque el servicio recibe SIGHUP muchas veces (cada `recargar`). Con la semántica antigua, el segundo SIGHUP encontraría el controlador desinstalado y mataría el proceso, porque la acción por defecto de SIGHUP es terminar.
+- La carrera entre comprobar la bandera y llamar a `pause()`: cuál es, y cómo
+  la cerré:  : **no fue cerrada** (revisar la sección 8). La carrera es esta: el bucle revisa las banderas (`cnt_recargar`, `cnt_volcar`, `cnt_terminar`) y después llama a `pause()`. Si una señal llega justo entre la revisión y el `pause()`, el controlador pone la bandera en 1, pero `pause()` queda
+  esperando una señal que ya llegó. El proceso no atiende esa señal hasta que llegue otra. La forma correcta de cerrarla es bloquear las señales con `sigprocmask` antes de revisar las banderas y esperar con `sigsuspend` en lugar de `pause()`, porque `sigsuspend` desbloquea y duerme en un solo paso, sin hueco en medio.
 ---
 
 ## 7. Uso de inteligencia artificial *(opcional, no resta puntos)*
 
-| Para qué la usé                         | Qué me dio                                                                                                                              | Qué tuve que corregirle           |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| Interpretacion de Valores Hexadecimales | El codigo ASCII del registro, ademas de la posibilidad de encontrar informacion necesaria para la resolucion de la tarea 1.1            | No fue necesaria una correcion    |
-| Explicacion del funcionamiento          | En base aos resultados presentados, me genero una explicacion del proceso de compilacion y como es que llega a un resultado no esperado | Consultar con otros modelos para  |
+| Para qué la usé                                      | Qué me dio                                                                                                                                | Qué tuve que corregirle                                                                                |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Interpretacion de Valores Hexadecimales              | El codigo ASCII del registro, ademas de la posibilidad de encontrar informacion necesaria para la resolucion de la tarea 1.1              | No fue necesaria una correcion                                                                         |
+| Explicacion del funcionamiento                       | En base a los resultados presentados, me genero una explicacion del proceso de compilacion y como es que llega a un resultado no esperado | Revisar a profundidad en la web si la informacion era verididca ademas de contextualizar a profundidad |
+| Busqueda e Implementacion de Soluciones en el Codigo | Tras un analisis de requerimientos del sistema, este nos entrega soluciones o alternativas al codigo usado                                | Revisión de código, ademas de una petición de profundización en alternativas                           |
 
 ---
 
@@ -336,3 +383,5 @@ corrida 10:
 Ser honesto aquí vale más que dejarlo en blanco. Un módulo declarado
 incompleto con el diagnóstico de por qué se califica mejor que un módulo
 que finge funcionar.
+
+Cerrar la carrera entre la revisión de banderas y `pause()` en `bucle_residente` (`principal.c`, módulo de señales). El código instala los controladores con `sigaction` y estos solo ponen una bandera, pero entre el `if` que revisa las banderas y el `pause()` queda una ventana en la que una señal puede perderse. Diagnóstico: `pause()` no es atómico con la revisión. Solución pendiente: `sigprocmask(SIG_BLOCK, ...)` antes del bucle y `sigsuspend(&vacia)` en lugar de `pause()` No se aplico a falta de tiempo antes de la entrega.

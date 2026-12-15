@@ -1,0 +1,142 @@
+==========================================
+  REPORTE DE PRUEBAS
+  ID / Semilla : 1113781750
+  Fecha        : 2026-12-14 22:45:31
+==========================================
+
+>>> Copiando archivos de semilla_1113781750 y compilando...
+rm -f src/semilla.o src/planificador.o src/memoria.o src/disco.o src/telemetria.o src/traza.o src/principal.o centinela pruebas/prueba_invariante traza.txt
+gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude -g -O0 -c src/semilla.c -o src/semilla.o
+gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude -g -O0 -c src/planificador.c -o src/planificador.o
+gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude -g -O0 -c src/memoria.c -o src/memoria.o
+gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude -g -O0 -c src/disco.c -o src/disco.o
+gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude -g -O0 -c src/telemetria.c -o src/telemetria.o
+gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude -g -O0 -c src/traza.c -o src/traza.o
+gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude -g -O0 -c src/principal.c -o src/principal.o
+
+  ============================================================
+   Compilado sin errores.
+
+   Ahora:   ./centinela centinela.dat
+            make pruebas
+
+   Y siga la guia:  CENTINELA_Guia_Desarrollo.pdf
+   Va por la TAREA 0.1. No improvise el orden.
+  ============================================================
+
+
+--- [1] ./centinela centinela.dat ---
+CNT|1113781750|SJF|orden|T1,T3,T4,T6,T5,T7,T2
+CNT|1113781750|SJF|espera_prom|16.29
+CNT|1113781750|SJF|retorno_prom|26.43
+CNT|1113781750|RR|cambios_ctx|37
+CNT|1113781750|RR|espera_prom|32.00
+CNT|1113781750|PRIO|cambios_ctx|8
+CNT|1113781750|PRIO|espera_prom|21.57
+CNT|1113781750|PRIO|espera_max|42
+CNT|1113781750|FIFO|fallos|11
+CNT|1113781750|LRU|fallos|10
+CNT|1113781750|OPT|fallos|9
+CNT|1113781750|BELADY|fallos_m|11
+CNT|1113781750|BELADY|fallos_m1|11
+CNT|1113781750|BELADY|anomalia|No
+CNT|1113781750|FCFS|movimiento|450
+CNT|1113781750|SSTF|movimiento|153
+CNT|1113781750|SCAN|movimiento|316
+CNT|1113781750|IPC|consumidas|3252
+CNT|1113781750|IPC|suma|8131320312
+CNT|1113781750|IPC|esperado|3252
+-> 0
+
+--- [2] make pruebas ---
+gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude -g -O0 -o pruebas/prueba_invariante pruebas/prueba_invariante.c src/planificador.o src/semilla.o src/traza.o
+==============================================================
+ PRUEBAS DE CAJA BLANCA  -  proyecto CENTINELA
+==============================================================
+
+[1] Modulo 2: la cola de listos no son copias
+  OK   1. encolar deja cabeza=T1 y ultimo=T3
+  OK   2. la cola ve los cambios hechos por la tabla (no son copias)
+  OK   3. la tabla ve los cambios hechos por la cola
+  OK   4. desencolar devuelve T1, T2, T3 en ese orden
+  OK   5. al vaciarse, cabeza y ultimo quedan en NULL
+
+  0 fallo(s)
+  [32mOK [0m invariante estructural
+
+[2] Modulo 1: codigos de salida ante semillas invalidas
+  [32mOK [0m archivo que no existe -> sale con 2
+  [32mOK [0m magic invalido -> sale con 3
+  [32mOK [0m checksum invalido -> sale con 5
+  [32mOK [0m archivo truncado -> sale con 6
+  [32mOK [0m semilla valida -> sale con 0
+
+[3] Traza: formato CNT|documento|modulo|clave|valor
+  [32mOK [0m 6 lineas con el formato correcto
+
+[4] Determinismo de los modulos de simulacion
+  [32mOK [0m CPU: dos corridas dan exactamente lo mismo
+
+[5] Modulo 5: 10 corridas de la telemetria
+       su semilla: 4 sensores x 813 lecturas
+       suma correcta: 8131320312   elementos: 3252
+  [32mOK [0m las 10 corridas dan la suma correcta (8131320312)
+
+[6] Modulo 5: limpieza de objetos IPC
+  [31mMAL[0m quedaron 20 segmento(s) y 0 arreglo(s) de semaforos sin liberar
+         limpielos con: ipcs -m | awk '$1=="0x00000000"{print $2}' | xargs -r -n1 ipcrm -m
+
+[7] Guiones de shell
+  [32mOK [0m shellcheck sin avisos de nivel warning o superior
+
+==============================================================
+ [31m1 PRUEBA(S) FALLARON[0m
+==============================================================
+make: *** [Makefile:41: pruebas] Error 1
+
+--- [3] make fugas ---
+valgrind --leak-check=full --error-exitcode=9 ./centinela centinela.dat --solo-cpu
+==17232== Memcheck, a memory error detector
+==17232== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.
+==17232== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info
+==17232== Command: ./centinela centinela.dat --solo-cpu
+==17232== 
+CNT|1113781750|SJF|orden|T1,T3,T4,T6,T5,T7,T2
+CNT|1113781750|SJF|espera_prom|16.29
+CNT|1113781750|SJF|retorno_prom|26.43
+CNT|1113781750|RR|cambios_ctx|37
+CNT|1113781750|RR|espera_prom|32.00
+CNT|1113781750|PRIO|cambios_ctx|8
+CNT|1113781750|PRIO|espera_prom|21.57
+CNT|1113781750|PRIO|espera_max|42
+==17232== 
+==17232== HEAP SUMMARY:
+==17232==     in use at exit: 0 bytes in 0 blocks
+==17232==   total heap usage: 13 allocs, 13 frees, 13,613 bytes allocated
+==17232== 
+==17232== All heap blocks were freed -- no leaks are possible
+==17232== 
+==17232== For lists of detected and suppressed errors, rerun with: -s
+==17232== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+
+--- [4] make carrera ---
+10 corridas del modulo de telemetria. Las 10 sumas deben ser iguales:
+CNT|1113781750|IPC|suma|8131320312
+CNT|1113781750|IPC|suma|8131320312
+CNT|1113781750|IPC|suma|8131320312
+CNT|1113781750|IPC|suma|8131320312
+CNT|1113781750|IPC|suma|8131320312
+CNT|1113781750|IPC|suma|8131320312
+CNT|1113781750|IPC|suma|8131320312
+CNT|1113781750|IPC|suma|8131320312
+CNT|1113781750|IPC|suma|8131320312
+CNT|1113781750|IPC|suma|8131320312
+
+--- [5] make ipc-limpio ---
+objetos IPC vivos de su usuario (debe salir 0 y 0):
+  memoria compartida: 20
+  semaforos:          0
+
+--- [6] ./centinela centinela_CORRUPTA.dat ---
+centinela: centinela_CORRUPTA.dat: checksum invalido: la semilla esta corrupta
+-> 5
