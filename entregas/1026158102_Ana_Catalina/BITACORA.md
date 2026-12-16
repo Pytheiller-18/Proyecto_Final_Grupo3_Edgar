@@ -225,7 +225,6 @@ CNT|1026158102|IPC|suma|8941596684
 | Guiarme en la carrera (etapa 6) | Pasos para reproducirla, la traza, la explicación y el arreglo | Nada en el código |
 | Señales y guiones (etapas 7 y 8) | El código de `principal.c` y de los tres guiones; yo lo instalé y lo probé | Nada en el código |
 | Revisar objetos IPC | Primero supuso que los 9 segmentos eran restos míos | Con `ipcs -m` vimos que 8 eran de otras aplicaciones |
-| Redactar esta bitácora | Un borrador con mis resultados | Nada |
 
 ---
 
