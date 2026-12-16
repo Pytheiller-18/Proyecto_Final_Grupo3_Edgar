@@ -12,7 +12,7 @@ El sistema lee un archivo binario individual (`centinela.dat`), simula política
 
 El código en C y Bash es **100% genérico y único** para todo el grupo (lee los datos dinámicamente del archivo `centinela.dat`), mientras que las pruebas finales, `BITACORA.md`, `traza.txt` y la sustentación se realizan con la semilla propia de cada integrante.
 
-| Orden | Integrante | Documento (C.C.) | Rama Git Asignada | Etapas de Código Asignadas | Archivos Exclusivos que Modifica | Guía Individual |
+| Orden | Integrante | Documento (C.C.) | Rama Git Asignada | Etapas_de_Código_Asignadas | Archivos Exclusivos que Modifica | Guía Individual |
 | :---: | :--- | :---: | :--- | :--- | :--- | :--- |
 | **1** | **Juan Camilo Echavarría** | `1113782430` | `rama-juan` | **Etapa 1** (Semilla - M1)<br>**Etapa 2** (Disco - M4) | `centinela/src/semilla.c`<br>`centinela/src/disco.c` | `GUIA_Juan_Camilo_Echavarria_1113782430.txt` |
 | **2** | **Heiller Stiven Tamayo** | `1113781750` | `rama-heiller` | **Etapa 3** (Memoria - M3)<br>**Etapas 4 y 5** (Cola y CPU - M2) | `centinela/src/memoria.c`<br>`centinela/src/planificador.c` | `GUIA_Heiller_Stiven_Tamayo_1113781750.txt` |
