@@ -248,5 +248,7 @@ CNT|1026158102|IPC|suma|8941596684
 
 - No cerré la carrera de `pause()` (sección 6).
 ---
-9.3 Ensayo en máquina limpia: cloné el repositorio en una carpeta nueva y compilé sin avisos. Con las tres semillas del grupo la traza dio los valores esperados y pasaron las 7 pruebas (con unshare --ipc por los segmentos del escritorio). Las semillas corruptas salieron con código 5. No faltó ningún paquete.
+## 9.3 Ensayo en máquina limpia: 
+
+- cloné el repositorio en una carpeta nueva y compilé sin avisos. Con las tres semillas del grupo la traza dio los valores esperados y      pasaron las 7 pruebas (con unshare --ipc por los segmentos del escritorio). Las semillas corruptas salieron con código 5. No faltó        ningún paquete.
 
