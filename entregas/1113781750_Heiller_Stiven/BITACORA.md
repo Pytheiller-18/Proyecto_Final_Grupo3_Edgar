@@ -2,7 +2,7 @@
 
 **Estudiante:** Heiller Stiven Tamayo
 **Documento:** 1113781750
-**Fecha de entrega:*16 Diciembre 2026*
+**Fecha de entrega:** 16 de diciembre de 2026
 
 > Esta bitácora es requisito para presentarse a la sustentación. No es un
 > informe de actividades: es donde usted demuestra que entendió el sistema,
@@ -106,8 +106,8 @@ Tres decisiones que usted tomó, con la alternativa que descartó y el motivo.
 No sirve "usé una lista enlazada": sirve "usé X en vez de Y porque Z".
 
 ### 1.1
-**Decisión:** Usar arreglos  de tamano 16 en mem_reemplazo en memoria.c en vez de tamano fijo,
-porque mem_melody llama a marcos +1 y asi nunca hay desbordamiento
+**Decisión:** Usar arreglos de tamaño 16 en mem_reemplazo en memoria.c en vez de tamaño fijo,
+porque mem_belady llama a marcos + 1 y así nunca hay desbordamiento.
 **Alternativa descartada:**
 Usar arreglos de tamaño fijo 8 (CNT_MAX_MARCOS) o usar malloc.
 **Por qué:**
@@ -177,7 +177,7 @@ porque T7 llega de última en t = 17 con id 7 y igual termina al final en t = 71
 ---
 
 ## 3. FIFO contra LRU
-Los 8 numeros de referencia de mi Semilla fueron:
+Los 8 números de referencia de mi semilla fueron:
 2, 1, 5, 2, 7, 2, 1, 2
 tabla_fifo.txt
 Acceso  Referencia  Marco 0  Marco 1  Marco 2  Marco 3  Marco 4  ¿Fallo?
@@ -202,18 +202,18 @@ if (p == POL_LRU) {
 
 El acceso concreto de **su** cadena de referencia en que empiezan a divergir:
 
-Los marcos divergen en el acceso 14 (i=13, pagina 4) con los marcos llenos, [2,1,5,7,6]
-FIFO expulsa primero a 2, mientras que LRU expulsa a 5 porque la usada hace m[as tiempo en i = 2
+Los marcos divergen en el acceso 14 (i=13, página 4) con los marcos llenos, [2,1,5,7,6]
+FIFO expulsa primero a 2, mientras que LRU expulsa a 5 porque fue la usada hace más tiempo en i = 2.
 
 TOTALES tarea 3.4
-Luego de ejecutar el codigo sin errores tenemos que 
+Luego de ejecutar el código sin errores tenemos que:
 Mis primeros 8 (5 marcos) -> FIFO = 4 (esperado: 4)
 Libro (3 marcos) -> FIFO = 15 (esperado: 15)
 Libro (3 marcos) -> LRU  = 12 (esperado: 12)
 Libro (3 marcos) -> OPT  = 9 (esperado: 9)
 
 Con 5 y 6 marcos: 11 fallos
-Anomalia? No, porque mi semilla 1113781750 no presenta anomalia de Belady
+¿Anomalía? No, porque mi semilla 1113781750 no presenta anomalía de Belady.
 
 
 ---
@@ -221,10 +221,10 @@ Anomalia? No, porque mi semilla 1113781750 no presenta anomalia de Belady
 ## 4. Su anomalía de Belady
 
 - Fallos con mis marcos (FIFO): 11 con 5 marcos
-- Fallos con un marco más (FIFO):11 con 6 marcos
+- Fallos con un marco más (FIFO): 11 con 6 marcos
 - ¿Apareció la anomalía? = No (11 no es mayor a 11)
-- Por que FIFO puede empeorar con mas marcos y LRU no: 
-FIFO puede empeorar con mas marcos porque FIFO es un algoritmo no apliadizo (non-stack algorithm).
+- Por qué FIFO puede empeorar con más marcos y LRU no:
+FIFO puede empeorar con más marcos porque FIFO es un algoritmo no apiladizo (non-stack algorithm).
 Al basarse estrictamente en el orden cronológico de llegada, un aumento en la cantidad de marcos puede provocar
 que se desaloje una página de uso frecuente simplemente por haber ingresado antes,
 incrementando los fallos de página (Anomalía de Belady).
@@ -236,16 +236,16 @@ al disponer de mayor memoria, los fallos de página en LRU nunca aumentan.
 
 TAREA 4.1
 ¿Su cola_encolar es O(1) u O(n)? ¿Por qué?
-R//- Es O(1) osea que es tiempo constante, porque mantnemos un puntero *ultimo al final de la cola y 
-encolamos directamente en (*ultimo)->sig_cola en un numero fijo de pasos sin recorrer la lista desde cabeza
+R//- Es O(1), o sea que es tiempo constante, porque mantenemos un puntero *ultimo al final de la cola y
+encolamos directamente en (*ultimo)->sig_cola en un número fijo de pasos sin recorrer la lista desde cabeza.
 
 ¿Qué pasaría con 10.000 tareas?
-R//- Con nuestra cola O(1) sigue tomando el mismo tiempo constante, si fuera O(n)recorriendo desde el inicio, 
-, encolar 10.000 tareas requeriria decenas de millones de iteraciones y empeorar[ia el Round Robin al re-encolar
+R//- Con nuestra cola O(1) sigue tomando el mismo tiempo constante, si fuera O(n) recorriendo desde el inicio,
+encolar 10.000 tareas requeriría decenas de millones de iteraciones y empeoraría el Round Robin al re-encolar
 en cada quantum.
 
 TAREA 4.2 
-reiniciar_tareas() de llama en src/principal.c entre cada algoritmo para devolver restante, espera, fin y sig_cola
+reiniciar_tareas() se llama en src/principal.c entre cada algoritmo para devolver restante, espera, fin y sig_cola
 a su estado inicial sin alterar sig_tabla
 
 ---
@@ -344,7 +344,8 @@ mientras signal cambia de comportamiento según el sistema.
 - La carrera entre comprobar la bandera y llamar a `pause()`: cuál es, y cómo
   la cerré:
 Si la señal llega justo después de revisar la bandera en el while y justo antes de pause(), 
-el programa no se entera y se queda dormido esperando otra señal. Se cierra bloqueando la señal 
+el programa no se entera y se queda dormido esperando otra señal. En el código (src/principal.c) 
+no la cerramos (se dejó pause()), pero la forma de cerrarla es bloqueando la señal 
 con sigprocmask y durmiendo de forma atómica con sigsuspend.
 
 
@@ -352,21 +353,16 @@ con sigprocmask y durmiendo de forma atómica con sigsuspend.
 
 ## 7. Uso de inteligencia artificial *(opcional, no resta puntos)*
 
->| Para qué la usé | Qué me dio | Qué tuve que corregirle |
->Hemos utilizado la IA como el orquestador para distribuir los ejercicios a
->cada integrante,dar las instrucciones del orden que debemos leer los
->documetos, verificar la metodolog[ia y que el ejercicio de cada uno no se 
->sobraponga o interfiera con el proceso de otro companero, organizo folders
->para que cada uno hiciera su parte y tuviera las instrucciones explicadas
->segun su parte correspondiente.
->En lo personal tambien estoy utilizando gemini para la resolucion y explicacion  de errores, 
->ex[licaci[on de ejercicios comentarios y verificacion del codigo para evitar fugas de memoria 
+| Para qué la usé | Qué me dio | Qué tuve que corregirle |
+|---|---|---|
+| Orquestar el trabajo del grupo en Git | Distribución de ejercicios por integrante, orden de lectura de documentos, carpetas y guías para no interferir con el proceso de otro compañero | Revisar que cada quien editara solo sus archivos y sacar el archivo de semilla activa con .gitignore |
+| Resolver dudas y errores con Gemini en memoria.c y planificador.c | Explicación de ejercicios, ayuda con errores de compilación y revisión para evitar fugas de memoria | Quitar comentarios `/*` anidados que daban warning, comprobar los resultados contra mis cuentas a mano/Valgrind y aislar la prueba de los 17 segmentos gráficos de XFCE |
 
 ---
 
 ## 8. Lo que no alcancé a hacer
 
-Todos los módulos del proyecto (M1 a M6) están implementados, integrados y verificados sin errores ni fugas de memoria
+Todos los módulos del proyecto (M1 a M6) están implementados, integrados y verificados sin errores ni fugas de memoria. Lo único que no se cambió en el código fue reemplazar `pause()` por `sigprocmask` y `sigsuspend` en `principal.c` (explicado en la sección 6).
 
 >Nota de entorno: 
 Al correr make pruebas dentro de una sesión con escritorio gráfico abierto en Debian VM, 
