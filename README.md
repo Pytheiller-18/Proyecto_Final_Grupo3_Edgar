@@ -2,7 +2,7 @@
 
 **Curso:** Gestión y Administración de Sistemas Operativos · INTEP Roldanillo  
 **Proyecto:** Monitor de recursos y gestor de tareas concurrente para un servidor industrial (`CENTINELA`)  
-**Modalidad:** Desarrollo colaborativo remoto en Linux sincronizado por GitHub.
+**Modalidad:** Desarrollo colaborativo remoto en Linux sincronizado por Git y Github.
 
 El sistema lee un archivo binario individual (`centinela.dat`), simula políticas de planificación de CPU, reemplazo de memoria y movimiento de disco, ejecuta telemetría real con procesos e IPC System V (`fork`, `shmget`, `semop`), opera como servicio residente mediante señales UNIX y se administra con guiones Bash y `crontab`.
 
